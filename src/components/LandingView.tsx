@@ -11,6 +11,7 @@ import {
   Terminal,
   Users,
 } from 'lucide-react';
+import { DEFAULT_DEPLOY_CHECKS, isStaticPagesHost } from '../lib/staticFallbacks';
 import type { HostingCheckItem, TierSummary } from '../types/clinic';
 
 interface LandingViewProps {
@@ -85,7 +86,7 @@ const FALLBACK_PLANS: TierSummary[] = [
 export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps) {
   const [plans, setPlans] = useState<TierSummary[]>(FALLBACK_PLANS);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
-  const [deployChecks, setDeployChecks] = useState<HostingCheckItem[]>([]);
+  const [deployChecks, setDeployChecks] = useState<HostingCheckItem[]>(DEFAULT_DEPLOY_CHECKS);
   const [proCount, setProCount] = useState<number>(21);
   const [growthCount, setGrowthCount] = useState<number>(4);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -94,6 +95,10 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isStaticPagesHost()) {
+      return;
+    }
+
     fetch('/api/plans')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -246,7 +251,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="h-full min-h-[300px] lg:min-h-[420px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
                 {!heroImgFailed ? (
                   <img
-                    src="/src/assets/images/clinic_hero_reception_1796883819270.jpg"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/clinic_hero_reception_1796883819270.jpg`}
                     alt="Modern outpatient clinic reception desk in natural morning daylight"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
@@ -343,7 +348,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
                 {!suiteImgFailed ? (
                   <img
-                    src="/src/assets/images/clinic_consultation_suite_1796883818291.jpg"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/clinic_consultation_suite_1796883818291.jpg`}
                     alt="Doctor consultation room with minimalist desk and daylight window"
                     referrerPolicy="no-referrer"
                     onError={() => setSuiteImgFailed(true)}
@@ -410,7 +415,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
                 {!docImgFailed ? (
                   <img
-                    src="/src/assets/images/doctor_avatar_primary_1796883820387.jpg"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/doctor_avatar_primary_1796883820387.jpg`}
                     alt="Dr. Rajesh Kumar, MD"
                     referrerPolicy="no-referrer"
                     onError={() => setDocImgFailed(true)}
