@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: clinicflow-app
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLINICFLOW_MERCHANT_UPI
+        sync: false

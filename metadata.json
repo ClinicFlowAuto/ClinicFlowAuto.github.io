@@ -1,0 +1,6 @@
+{
+  "name": "ClinicFlow",
+  "description": "Free + Premium clinic operations, live OPD patient queue, digital Rx notes, UPI billing, and INR 1,000/day revenue tracker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
