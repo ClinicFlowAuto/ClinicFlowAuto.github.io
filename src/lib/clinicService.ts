@@ -615,11 +615,20 @@ export async function collectPendingPayment(
   }
 }
 
-export async function markInvoiceRefunded(clinicId: string, invoiceId: string): Promise<void> {
+export async function markInvoiceRefunded(
+  clinicId: string,
+  invoiceId: string,
+  refundReason: string,
+): Promise<void> {
   const path = `clinics/${clinicId}/invoices/${invoiceId}`;
+  const cleanReason = cleanStr(refundReason, 200);
+  if (cleanReason.length < 3) {
+    throw new Error('Please provide a refund reason (at least 3 characters).');
+  }
   try {
     await updateDoc(doc(db, 'clinics', clinicId, 'invoices', invoiceId), {
       status: 'refunded',
+      refundReason: cleanReason,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
