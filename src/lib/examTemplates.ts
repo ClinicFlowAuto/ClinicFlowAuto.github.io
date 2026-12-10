@@ -15,6 +15,7 @@ export interface VitalsDraft {
   tempF: string;
   spo2: string;
   weightKg: string;
+  heightCm: string;
 }
 
 export const EMPTY_VITALS_DRAFT: VitalsDraft = {
@@ -23,6 +24,7 @@ export const EMPTY_VITALS_DRAFT: VitalsDraft = {
   tempF: '',
   spo2: '',
   weightKg: '',
+  heightCm: '',
 };
 
 export const NORMAL_BASELINE_VITALS: VitalsDraft = {
@@ -31,6 +33,7 @@ export const NORMAL_BASELINE_VITALS: VitalsDraft = {
   tempF: '98.4',
   spo2: '99',
   weightKg: '',
+  heightCm: '',
 };
 
 export const STARTER_EXAM_TEMPLATES: Array<ExamTemplateDraft & { id: string }> = [
@@ -102,6 +105,15 @@ export function formatVitalsLine(vitals: VitalsDraft): string {
   if (vitals.tempF.trim()) parts.push(`Temp ${vitals.tempF.trim()} F`);
   if (vitals.spo2.trim()) parts.push(`SpO2 ${vitals.spo2.trim()}%`);
   if (vitals.weightKg.trim()) parts.push(`Wt ${vitals.weightKg.trim()} kg`);
+  if (vitals.heightCm.trim()) parts.push(`Ht ${vitals.heightCm.trim()} cm`);
+  const wt = Number.parseFloat(vitals.weightKg);
+  const ht = Number.parseFloat(vitals.heightCm);
+  if (Number.isFinite(wt) && Number.isFinite(ht) && wt > 0 && ht > 0) {
+    const bmi = Math.round((wt / ((ht / 100) * (ht / 100))) * 10) / 10;
+    if (bmi >= 5 && bmi <= 90) {
+      parts.push(`BMI ${bmi.toFixed(1)}`);
+    }
+  }
   if (parts.length === 0) return '';
   return `Vitals: ${parts.join(' | ')}`;
 }
