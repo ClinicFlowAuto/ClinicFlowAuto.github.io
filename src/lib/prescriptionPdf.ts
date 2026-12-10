@@ -1,10 +1,12 @@
 import { jsPDF } from 'jspdf';
+import { formatCompactVitalsSummary, mergeVitalSources } from './vitalsUtils';
 import type {
   AppointmentRecord,
   ClinicRecord,
   PatientRecord,
   PaymentChannel,
   PaymentState,
+  VitalSignsRecord,
 } from '../types/clinic';
 
 export interface PrescriptionPdfInput {
@@ -13,6 +15,7 @@ export interface PrescriptionPdfInput {
   patient?: PatientRecord;
   diagnosisOverride?: string;
   prescriptionOverride?: string;
+  vitalsOverride?: VitalSignsRecord;
   feeInrOverride?: number;
   paymentMethodOverride?: PaymentChannel;
   paymentStatusOverride?: PaymentState;
@@ -36,6 +39,7 @@ export function downloadPrescriptionPdf({
   patient,
   diagnosisOverride,
   prescriptionOverride,
+  vitalsOverride,
   feeInrOverride,
   paymentMethodOverride,
   paymentStatusOverride,
@@ -139,6 +143,25 @@ export function downloadPrescriptionPdf({
   const diagnosisText = sanitizePdfText(
     diagnosisOverride !== undefined ? diagnosisOverride : appointment.diagnosis || '',
   );
+  const resolvedVitals = mergeVitalSources(vitalsOverride ?? appointment.vitals, diagnosisText);
+  const vitalsSummaryLine = sanitizePdfText(formatCompactVitalsSummary(resolvedVitals));
+
+  if (vitalsSummaryLine) {
+    ensureSpace(16);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(15, 118, 110);
+    doc.text('RECORDED VITALS', margin, y);
+    y += 4.5;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9.5);
+    doc.setTextColor(51, 65, 85);
+    const vitalLines = doc.splitTextToSize(vitalsSummaryLine, contentWidth) as string[];
+    doc.text(vitalLines, margin, y);
+    y += vitalLines.length * 4.8 + 5;
+  }
+
   ensureSpace(22);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
