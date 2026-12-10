@@ -5,6 +5,7 @@ import type {
 } from '../types/clinic';
 
 export function isStaticPagesHost(): boolean {
+  if (import.meta.env.VITE_STATIC_ONLY === 'true') return true;
   if (typeof window === 'undefined') return false;
   return (
     window.location.hostname.endsWith('.github.io') ||
