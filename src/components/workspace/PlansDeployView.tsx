@@ -1,5 +1,16 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { CalendarClock, Check, Clock, Copy, ExternalLink, IndianRupee } from 'lucide-react';
+import QRCode from 'qrcode';
+import {
+  CalendarClock,
+  Check,
+  Clock,
+  Copy,
+  ExternalLink,
+  IndianRupee,
+  QrCode,
+  Smartphone,
+  X,
+} from 'lucide-react';
 import {
   getAuthBearerToken,
   getTodayIsoDate,
@@ -35,6 +46,8 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
   const [plans, setPlans] = useState<TierSummary[]>(DEFAULT_PLANS);
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly');
   const [checkout, setCheckout] = useState<CheckoutIntentPayload | null>(null);
+  const [upiModalOpen, setUpiModalOpen] = useState(false);
+  const [upiQrDataUrl, setUpiQrDataUrl] = useState<string>('');
   const [busyPlan, setBusyPlan] = useState<SubscriptionPlan | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -96,6 +109,31 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
       });
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    if (!checkout?.upiIntentUrl) {
+      setUpiQrDataUrl('');
+      return;
+    }
+    QRCode.toDataURL(checkout.upiIntentUrl, {
+      width: 220,
+      margin: 1,
+      color: {
+        dark: '#0F172A',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => {
+        if (active) setUpiQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setUpiQrDataUrl('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [checkout?.upiIntentUrl]);
+
   const handleRequestCheckout = async (planId: 'pro' | 'growth') => {
     setBusyPlan(planId);
     setErrorMsg(null);
@@ -148,7 +186,8 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
     try {
       await updateClinicPlan(clinic.id, planId);
       setCheckout(null);
-      setStatusMsg(`Clinic plan updated to ${planId.toUpperCase()}.`);
+      setUpiModalOpen(false);
+      setStatusMsg(`Clinic plan updated to ${planId === 'free' ? 'STARTER' : planId.toUpperCase()}.`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Unable to switch plan.');
     } finally {
@@ -263,10 +302,13 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 className="font-display text-lg font-bold text-slate-900">
-              Free + Premium Subscription Tier
+              Clinic Subscription Tier
             </h2>
             <p className="text-xs text-slate-500">
-              Current active tier: <span className="font-mono font-semibold text-teal-700 uppercase">{clinic.plan}</span>
+              Current active tier:{' '}
+              <span className="font-mono font-semibold text-teal-700 uppercase">
+                {clinic.plan === 'free' ? 'Starter' : clinic.plan}
+              </span>
             </p>
           </div>
           <div className="inline-flex items-center p-1 bg-slate-200/70 rounded-lg self-start">
@@ -333,7 +375,7 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
                     onClick={() => void handleActivatePlan('free')}
                     className="w-full py-2 px-3 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
                   >
-                    Switch to Free
+                    Switch to Starter
                   </button>
                 ) : (
                   <button
@@ -385,22 +427,19 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
               <button
                 type="button"
                 onClick={() => {
+                  setUpiModalOpen(true);
                   const isMobile =
                     typeof navigator !== 'undefined' &&
                     /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
                   if (isMobile) {
                     window.location.href = checkout.upiIntentUrl;
-                    return;
                   }
-                  void copyText('upi', checkout.upiIntentUrl);
-                  setStatusMsg(
-                    `Desktop browsers do not handle upi:// links directly. Copied UPI link — pay ₹${checkout.totalInr.toLocaleString('en-IN')} to clinicflow@upi on your phone, then click Confirm & Activate.`,
-                  );
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-800 border border-slate-300 hover:bg-slate-50 rounded-lg"
               >
+                <QrCode className="w-3.5 h-3.5 text-teal-700" />
                 Pay via UPI App
-                <ExternalLink className="w-3.5 h-3.5" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
               </button>
               <button
                 type="button"
@@ -410,6 +449,93 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
               >
                 Confirm &amp; Activate {checkout.planName}
               </button>
+            </div>
+          </div>
+        )}
+
+        {checkout && upiModalOpen && (
+          <div className="fixed inset-0 z-50 bg-slate-900/45 flex items-center justify-center p-4">
+            <div className="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="font-mono text-xs text-teal-700 font-medium">
+                    Order Ref: {checkout.orderRef}
+                  </div>
+                  <h3 className="font-display text-base font-bold text-slate-900 mt-0.5">
+                    Pay ₹{checkout.totalInr.toLocaleString('en-IN')} via UPI App
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Scan with GPay, PhonePe, Paytm, or BHIM on your phone
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close UPI payment dialog"
+                  onClick={() => setUpiModalOpen(false)}
+                  className="p-1 text-slate-400 hover:text-slate-700 rounded-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl flex flex-col items-center text-center gap-3">
+                {upiQrDataUrl ? (
+                  <div className="p-2.5 bg-white border border-slate-200 rounded-lg">
+                    <img
+                      src={upiQrDataUrl}
+                      alt={`UPI QR code for ${checkout.planName}`}
+                      className="w-44 h-44 block"
+                    />
+                  </div>
+                ) : (
+                  <div className="w-44 h-44 bg-white border border-slate-200 rounded-lg flex items-center justify-center text-xs text-slate-400">
+                    Generating QR...
+                  </div>
+                )}
+
+                <div className="w-full pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                  <span className="text-slate-500">Payee UPI ID</span>
+                  <button
+                    type="button"
+                    onClick={() => void copyText('upi-id', 'clinicflow@upi')}
+                    className="inline-flex items-center gap-1.5 font-mono font-semibold text-slate-900 hover:text-teal-700"
+                  >
+                    <span>clinicflow@upi</span>
+                    <Copy className="w-3 h-3 text-slate-400" />
+                    {copiedKey === 'upi-id' && (
+                      <span className="text-[11px] font-sans text-teal-700">Copied</span>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+                <a
+                  href={checkout.upiIntentUrl}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  Open UPI App
+                </a>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setUpiModalOpen(false)}
+                    className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyPlan !== null}
+                    onClick={() => void handleActivatePlan(checkout.planId)}
+                    className="px-4 py-2 text-xs font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg"
+                  >
+                    Confirm &amp; Activate
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -817,7 +943,7 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
               <div className="p-3 flex items-center justify-between gap-3">
                 <span className="text-slate-500">Active Subscription</span>
                 <span className="font-mono font-semibold text-slate-900 uppercase">
-                  {clinic.plan}
+                  {clinic.plan === 'free' ? 'Starter' : clinic.plan}
                 </span>
               </div>
             </div>
