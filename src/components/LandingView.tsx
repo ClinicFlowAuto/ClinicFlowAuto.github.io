@@ -3,16 +3,14 @@ import {
   ArrowRight,
   CalendarClock,
   Check,
-  Copy,
   FileText,
   IndianRupee,
   MessageSquare,
-  ShieldCheck,
-  Terminal,
+  Stethoscope,
   Users,
 } from 'lucide-react';
-import { DEFAULT_DEPLOY_CHECKS, isStaticPagesHost } from '../lib/staticFallbacks';
-import type { HostingCheckItem, TierSummary } from '../types/clinic';
+import { isStaticPagesHost } from '../lib/staticFallbacks';
+import type { TierSummary } from '../types/clinic';
 
 interface LandingViewProps {
   onSignIn: () => Promise<void>;
@@ -73,7 +71,7 @@ const FALLBACK_PLANS: TierSummary[] = [
       'Everything in Clinic Pro, unlimited doctors',
       'Multi-room OPD queue coordination',
       'Custom clinic UPI QR & branded receipts',
-      'Priority WhatsApp & Razorpay webhook ready',
+      'Priority WhatsApp & UPI billing support',
     ],
     limits: {
       whatsappReminders: 'Unlimited + follow-up templates',
@@ -86,13 +84,11 @@ const FALLBACK_PLANS: TierSummary[] = [
 export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps) {
   const [plans, setPlans] = useState<TierSummary[]>(FALLBACK_PLANS);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
-  const [deployChecks, setDeployChecks] = useState<HostingCheckItem[]>(DEFAULT_DEPLOY_CHECKS);
   const [proCount, setProCount] = useState<number>(21);
   const [growthCount, setGrowthCount] = useState<number>(4);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [suiteImgFailed, setSuiteImgFailed] = useState(false);
   const [docImgFailed, setDocImgFailed] = useState(false);
-  const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
   useEffect(() => {
     if (isStaticPagesHost()) {
@@ -109,32 +105,11 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
       .catch(() => {
         // Fallback plans already populated
       });
-
-    fetch('/api/deploy/blueprint')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data && Array.isArray(data.checks)) {
-          setDeployChecks(data.checks as HostingCheckItem[]);
-        }
-      })
-      .catch(() => {
-        // Non-blocking
-      });
   }, []);
 
   const monthlyRevenue = proCount * 999 + growthCount * 2499;
   const dailyRevenue = Math.round(monthlyRevenue / 30);
   const targetPct = Math.min(250, Math.round((dailyRevenue / 1000) * 100));
-
-  const copyCommand = async (cmd: string) => {
-    try {
-      await navigator.clipboard.writeText(cmd);
-      setCopiedCmd(cmd);
-      window.setTimeout(() => setCopiedCmd(null), 1800);
-    } catch {
-      // Clipboard blocked
-    }
-  };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -168,10 +143,10 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               Pricing
             </a>
             <a
-              href="#deploy"
+              href="#workflow"
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
             >
-              Deploy
+              Workflow
             </a>
           </nav>
 
@@ -241,7 +216,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500">
                 <span>Google-verified login</span>
                 <span aria-hidden="true">·</span>
-                <span>Zero-cost Firebase &amp; Vercel stack</span>
+                <span>Instant multi-device OPD sync</span>
                 <span aria-hidden="true">·</span>
                 <span>INR (₹) UPI &amp; CSV ledger</span>
               </div>
@@ -291,11 +266,11 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="text-xs text-slate-600 mt-1">₹30,000 / month recurring benchmark</div>
             </div>
             <div className="p-5">
-              <div className="text-xs text-slate-500 mb-1">Break-Even Hosting</div>
+              <div className="text-xs text-slate-500 mb-1">Consult &amp; Rx Speed</div>
               <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-                ₹0 / mo
+                &lt; 30 sec
               </div>
-              <div className="text-xs text-slate-600 mt-1">GitHub + Vercel / Render / Firebase</div>
+              <div className="text-xs text-slate-600 mt-1">Exam templates, Rx PDF &amp; WhatsApp</div>
             </div>
           </div>
         </section>
@@ -324,7 +299,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed mb-6">
                   Assign sequential tokens (#01, #02, #03), filter Waiting vs. In Consult, and
-                  advance patients with zero double-entry. Real-time Firestore sync keeps reception
+                  advance patients with zero double-entry. Real-time cloud sync keeps reception
                   and doctor cabins aligned instantly.
                 </p>
               </div>
@@ -398,7 +373,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 <MessageSquare className="w-4 h-4 text-slate-400" />
               </div>
               <h3 className="font-display text-lg font-semibold text-slate-900 mb-2">
-                Zero per-SMS API fees using pre-filled WhatsApp links
+                Zero per-SMS charges using pre-filled WhatsApp links
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
                 Send formatted token numbers and slot reminders directly through WhatsApp Web or
@@ -578,8 +553,8 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                     ₹1,000/day Revenue Target Simulator
                   </h3>
                   <p className="text-sm text-slate-600">
-                    Model your SaaS mix to cross ₹30,000/month (₹1,000/day) with zero server
-                    infrastructure cost.
+                    Model your SaaS mix to cross ₹30,000/month (₹1,000/day) with zero clinic
+                    hardware or IT maintenance.
                   </p>
                 </div>
 
@@ -655,98 +630,88 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                   />
                 </div>
                 <p className="text-xs text-slate-500 mt-3">
-                  At 21 Pro + 4 Growth clinics on free hosting tiers, gross margin exceeds 98%.
+                  At 21 Pro + 4 Growth clinics, monthly recurring revenue crosses ₹30,975.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* GitHub + Zero-Cost Hosting Readiness */}
-        <section id="deploy" className="max-w-[1200px] mx-auto px-6 py-14 border-t border-slate-200">
+        {/* 5-Minute Clinic Setup & Daily OPD Workflow */}
+        <section id="workflow" className="max-w-[1200px] mx-auto px-6 py-14 border-t border-slate-200">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5">
               <div className="inline-flex items-center gap-2 text-xs font-medium text-teal-700 mb-2">
-                <ShieldCheck className="w-4 h-4" />
-                <span>GitHub + Zero-Cost Hosting Ready</span>
+                <Stethoscope className="w-4 h-4" />
+                <span>5-Minute Clinic Setup</span>
               </div>
               <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 mb-3">
-                Deploy from GitHub at ₹0/month
+                From walk-in check-in to digital Rx without paperwork
               </h2>
-              <p className="text-sm text-slate-600 leading-relaxed mb-5">
-                Every configuration file needed for zero-cost production hosting is bundled right in
-                the repository: GitHub Pages (ClinicFlowAuto.github.io), Vercel Hobby, Render Free
-                Web Service, Firebase Spark Firestore, and GitHub Actions CI.
+              <p className="text-sm text-slate-600 leading-relaxed mb-6">
+                Set up your clinic desk in minutes with no dedicated IT staff or local servers.
+                Reception manages the live token queue while doctors chart vitals, apply reusable
+                OPD exam templates, and issue print-ready or WhatsApp prescriptions.
               </p>
-              <div className="bg-slate-900 text-slate-100 rounded-xl p-4 font-mono text-xs flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 overflow-x-auto">
-                  <Terminal className="w-4 h-4 text-teal-400 shrink-0" />
-                  <span className="whitespace-nowrap">npm install &amp;&amp; npm run build &amp;&amp; npm start</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void copyCommand('npm install && npm run build && npm start')}
-                  aria-label="Copy build and start command"
-                  className="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
-                >
-                  {copiedCmd ? <Check className="w-3.5 h-3.5 text-teal-400" /> : <Copy className="w-3.5 h-3.5" />}
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => void onSignIn()}
+                disabled={signingIn}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              >
+                {signingIn ? 'Connecting...' : 'Launch Clinic Workspace'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </div>
 
             <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl divide-y divide-slate-200">
-              {(deployChecks.length > 0
-                ? deployChecks
-                : [
-                    {
-                      id: 'github-pages',
-                      label: 'GitHub Pages (ClinicFlowAuto.github.io Auto-Deploy)',
-                      file: '.github/workflows/deploy-pages.yml',
-                      present: true,
-                      cost: '₹0 / month',
-                    },
-                    {
-                      id: 'vercel',
-                      label: 'Vercel Hobby (Zero-Cost Frontend + Serverless)',
-                      file: 'vercel.json',
-                      present: true,
-                      cost: '₹0 / month',
-                    },
-                    {
-                      id: 'render',
-                      label: 'Render Free Web Service (Express + Vite Build)',
-                      file: 'render.yaml',
-                      present: true,
-                      cost: '₹0 / month',
-                    },
-                    {
-                      id: 'firebase',
-                      label: 'Firebase Spark Tier (Firestore + Google Auth)',
-                      file: 'firebase-applet-config.json',
-                      present: true,
-                      cost: '₹0 / month (50k reads/day)',
-                    },
-                    {
-                      id: 'github-ci',
-                      label: 'GitHub Actions CI (TypeScript + Rules Lint + Build)',
-                      file: '.github/workflows/ci.yml',
-                      present: true,
-                      cost: '₹0 / month (Public Repo)',
-                    },
-                  ]
-              ).map((item) => (
-                <div key={item.id} className="p-4 flex items-center justify-between gap-4">
+              {[
+                {
+                  id: 'profile',
+                  title: 'Clinic Profile & Doctor Shift Calendar',
+                  detail: 'Configure morning & evening shifts, slot intervals, and walk-in policy',
+                  metric: 'Ready in 1 min',
+                  area: 'Clinic Desk',
+                },
+                {
+                  id: 'queue',
+                  title: 'Live Walk-In & Slot Token Queue',
+                  detail: 'Sequential OPD tokens with Waiting, In Consult, and Completed tracking',
+                  metric: '4 sec check-in',
+                  area: 'Reception',
+                },
+                {
+                  id: 'templates',
+                  title: 'Customizable OPD Exam Templates',
+                  detail: 'One-click vitals baseline, complaint shorthands, and Rx presets',
+                  metric: '30 sec Rx',
+                  area: 'Doctor Cabin',
+                },
+                {
+                  id: 'rx-share',
+                  title: 'Print-Ready Rx PDF & WhatsApp Summaries',
+                  detail: 'Branded clinic prescriptions and instant visit summaries for patients',
+                  metric: 'Zero SMS fees',
+                  area: 'Patient Care',
+                },
+                {
+                  id: 'ledger',
+                  title: 'Daily UPI Ledger & Rx Insights',
+                  detail: 'Track UPI, Cash, and Card collections plus diagnosis & medicine trends',
+                  metric: 'CA-ready CSV',
+                  area: 'Operations',
+                },
+              ].map((step) => (
+                <div key={step.id} className="p-4 flex items-center justify-between gap-4">
                   <div>
-                    <div className="text-sm font-medium text-slate-900">{item.label}</div>
-                    <div className="font-mono text-xs text-slate-500 mt-0.5">{item.file}</div>
+                    <div className="text-sm font-medium text-slate-900">{step.title}</div>
+                    <div className="text-xs text-slate-500 mt-0.5">{step.detail}</div>
                   </div>
                   <div className="text-right shrink-0">
                     <div className="font-mono text-xs font-semibold text-teal-700 tabular-nums">
-                      {item.cost}
+                      {step.metric}
                     </div>
-                    <div className="text-xs text-slate-500 mt-0.5">
-                      {item.present ? 'Configured' : 'Pending'}
-                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">{step.area}</div>
                   </div>
                 </div>
               ))}
@@ -758,7 +723,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-[1200px] mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="font-display font-semibold text-slate-900">ClinicFlow</div>
-          <div>Free + Premium Outpatient Clinic SaaS · Built for GitHub &amp; Zero-Cost Hosting</div>
+          <div>Outpatient Queue, Digital Rx &amp; Clinic Revenue Platform</div>
         </div>
       </footer>
     </div>

@@ -21,6 +21,7 @@ import { OperationType, db, handleFirestoreError } from '../lib/firebase';
 import type {
   AppointmentRecord,
   ClinicRecord,
+  ExamTemplateRecord,
   InvoiceRecord,
   PatientRecord,
 } from '../types/clinic';
@@ -48,7 +49,7 @@ const NAV_ITEMS: Array<{
   { id: 'patients', label: 'Patients', icon: Users },
   { id: 'insights', label: 'Rx Insights', icon: Activity },
   { id: 'billing', label: 'Billing & Target', icon: CreditCard },
-  { id: 'plans', label: 'Plans & Deploy', icon: Layers },
+  { id: 'plans', label: 'Clinic & Plans', icon: Layers },
 ];
 
 export function WorkspaceApp({
@@ -63,6 +64,7 @@ export function WorkspaceApp({
   const [patients, setPatients] = useState<PatientRecord[]>([]);
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
+  const [examTemplates, setExamTemplates] = useState<ExamTemplateRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -135,11 +137,30 @@ export function WorkspaceApp({
       },
     );
 
+    const templatesPath = `clinics/${clinicId}/examTemplates`;
+    const unsubTemplates = onSnapshot(
+      query(collection(db, templatesPath), where('ownerId', '==', uid), limit(50)),
+      (snap) => {
+        setExamTemplates(
+          snap.docs
+            .map((d) => ({
+              id: d.id,
+              ...(d.data() as Omit<ExamTemplateRecord, 'id'>),
+            }))
+            .sort((a, b) => a.title.localeCompare(b.title)),
+        );
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, templatesPath);
+      },
+    );
+
     return () => {
       unsubClinic();
       unsubPatients();
       unsubAppts();
       unsubInvoices();
+      unsubTemplates();
     };
   }, [uid, clinicId]);
 
@@ -305,6 +326,7 @@ export function WorkspaceApp({
               clinic={clinic}
               patients={patients}
               appointments={appointments}
+              examTemplates={examTemplates}
               onNavigatePlans={() => setActiveTab('plans')}
             />
           )}
