@@ -85,6 +85,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
   const [plans, setPlans] = useState<TierSummary[]>(FALLBACK_PLANS);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
   const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [receptionImgFailed, setReceptionImgFailed] = useState(false);
   const [suiteImgFailed, setSuiteImgFailed] = useState(false);
   const [docImgFailed, setDocImgFailed] = useState(false);
 
@@ -133,7 +134,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
           <button
             type="button"
             onClick={() => scrollToSection('top')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="font-display text-xl font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             ClinicFlow
           </button>
@@ -151,7 +152,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               onClick={() => scrollToSection('proof')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Billing
+              Outcomes
             </button>
             <button
               type="button"
@@ -174,7 +175,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               type="button"
               onClick={() => void onSignIn()}
               disabled={signingIn}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 cursor-pointer"
             >
               {signingIn ? 'Connecting...' : 'Open Clinic'}
               <ArrowRight className="w-4 h-4" />
@@ -183,25 +184,25 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
         </div>
       </header>
 
-      <main id="top">
+      <main>
         {/* Hero Split Section */}
         <section className="max-w-[1200px] mx-auto px-6 pt-12 pb-10 lg:pt-16 lg:pb-14">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
             <div className="lg:col-span-6 flex flex-col justify-between py-2">
               <div>
-                <p className="text-xs font-medium text-teal-700 mb-3 tracking-wide">
+                <p className="text-xs font-semibold text-teal-700 mb-3 tracking-wide">
                   Outpatient Queue · Digital Rx · UPI Ledger
                 </p>
                 <h1
-                  className="font-display font-bold tracking-tight text-slate-900 leading-[1.1] mb-5"
-                  style={{ fontSize: 'clamp(2.25rem, 4vw, 3.35rem)', textWrap: 'balance' }}
+                  className="font-display font-bold tracking-[-0.03em] text-slate-900 leading-[1.06] mb-5"
+                  style={{ fontSize: 'clamp(2.35rem, 4.4vw, 3.6rem)', textWrap: 'balance' }}
                 >
                   Run your clinic OPD without waiting-room chaos.
                 </h1>
-                <p className="text-base text-slate-600 leading-relaxed max-w-[54ch] mb-8">
-                  ClinicFlow gives independent doctors and polyclinics a live walk-in token queue,
-                  30-second digital prescriptions, one-tap WhatsApp reminders, and UPI collection
-                  tracking—everything your reception desk and consultation cabin need in one place.
+                <p className="text-base sm:text-[17px] text-slate-600 leading-[1.65] max-w-[52ch] mb-8">
+                  ClinicFlow unifies live walk-in token queues, reusable OPD exam templates,
+                  print-ready digital prescriptions, WhatsApp patient summaries, and UPI fee
+                  receipts for independent doctors and polyclinics.
                 </p>
 
                 {authError && (
@@ -218,7 +219,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                     type="button"
                     onClick={() => void onSignIn()}
                     disabled={signingIn}
-                    className="inline-flex items-center gap-2.5 px-5 py-3 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
+                    className="inline-flex items-center gap-2.5 px-5 py-3 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 cursor-pointer"
                   >
                     {signingIn ? 'Signing in...' : 'Start with Google'}
                     <ArrowRight className="w-4 h-4" />
@@ -228,7 +229,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                     onClick={() => scrollToSection('pricing')}
                     className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    View Starter &amp; Pro Plans
+                    View Clinic Plans
                   </button>
                 </div>
               </div>
@@ -236,18 +237,18 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500">
                 <span>Google-verified login</span>
                 <span aria-hidden="true">·</span>
-                <span>Instant multi-device OPD sync</span>
+                <span>Real-time reception &amp; cabin sync</span>
                 <span aria-hidden="true">·</span>
                 <span>INR (₹) UPI &amp; CSV ledger</span>
               </div>
             </div>
 
             <div className="lg:col-span-6">
-              <div className="h-full min-h-[300px] lg:min-h-[420px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+              <div className="relative h-full min-h-[320px] lg:min-h-[440px] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
                 {!heroImgFailed ? (
                   <img
-                    src={`${import.meta.env.BASE_URL}src/assets/images/clinic_hero_reception_1796883819270.jpg`}
-                    alt="Modern outpatient clinic reception desk in natural morning daylight"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/clinic_hero_modern_opd_1796894939456.jpg`}
+                    alt="Modern sunlit outpatient clinic reception counter and calm waiting lounge"
                     referrerPolicy="no-referrer"
                     onError={() => setHeroImgFailed(true)}
                     className="w-full h-full object-cover"
@@ -258,11 +259,19 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                     <p className="text-sm font-medium text-slate-800">ClinicFlow OPD Reception</p>
                   </div>
                 )}
+                <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent text-white">
+                  <div className="text-xs font-medium text-teal-200 tracking-wide mb-1">
+                    Calm, Paperless Front Desk
+                  </div>
+                  <div className="font-display text-base sm:text-lg font-semibold leading-snug tracking-wide">
+                    Check in patients in 4 seconds and keep consultation cabins aligned.
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* 4-column full-width KPI strip directly below hero split */}
+          {/* 4-column full-width Value Highlight Strip directly below hero split */}
           <div className="mt-10 bg-white border border-slate-200 rounded-xl grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
             <div className="p-5">
               <div className="text-xs text-slate-500 mb-1">Starter Plan</div>
@@ -283,7 +292,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="font-mono text-2xl font-semibold text-teal-700 tabular-nums">
                 4 sec
               </div>
-              <div className="text-xs text-slate-600 mt-1">Walk-in tokens &amp; WhatsApp alerts</div>
+              <div className="text-xs text-slate-600 mt-1">Walk-in tokens &amp; slot calendar</div>
             </div>
             <div className="p-5">
               <div className="text-xs text-slate-500 mb-1">Consult &amp; Rx Speed</div>
@@ -298,43 +307,66 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
         {/* Capabilities Bento (01-04) */}
         <section id="capabilities" className="max-w-[1200px] mx-auto px-6 py-14 border-t border-slate-200">
           <div className="max-w-2xl mb-10">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-3">
+            <h2
+              className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-slate-900 mb-3"
+              style={{ textWrap: 'balance' }}
+            >
               Designed around how an Indian OPD actually runs
             </h2>
-            <p className="text-sm sm:text-base text-slate-600">
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
               No bloated hospital ERP menus. Reception checks in patients in four seconds; doctors
-              finish notes and collect UPI fees in two clicks.
+              chart vitals, apply templates, and collect UPI fees in two clicks.
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-7 flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-4 mb-4">
-                  <span className="font-mono text-xs font-medium text-teal-700">01. Live Token Queue</span>
-                  <Users className="w-4 h-4 text-slate-400" />
+            <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between">
+              <div className="grid grid-cols-1 sm:grid-cols-12 items-stretch flex-1">
+                <div className="sm:col-span-7 p-7 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between gap-4 mb-4">
+                      <span className="font-mono text-xs font-medium text-teal-700">
+                        01. Live Token Queue
+                      </span>
+                      <Users className="w-4 h-4 text-slate-400" />
+                    </div>
+                    <h3 className="font-display text-xl font-bold tracking-tight text-slate-900 mb-2.5">
+                      Walk-ins, scheduled slots, and teleconsults in one sequence
+                    </h3>
+                    <p className="text-sm text-slate-600 leading-relaxed mb-6">
+                      Assign sequential tokens (#01, #02, #03), filter Waiting vs. In Consult, and
+                      manage morning and evening doctor shifts with zero double-entry.
+                    </p>
+                  </div>
+                  <div className="border-t border-slate-100 pt-4 grid grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <div className="font-mono font-semibold text-slate-900 tabular-nums">4 sec</div>
+                      <div className="text-slate-500">Token check-in</div>
+                    </div>
+                    <div>
+                      <div className="font-mono font-semibold text-slate-900 tabular-nums">25 / day</div>
+                      <div className="text-slate-500">Starter quota</div>
+                    </div>
+                    <div>
+                      <div className="font-mono font-semibold text-slate-900 tabular-nums">Live</div>
+                      <div className="text-slate-500">Multi-tab sync</div>
+                    </div>
+                  </div>
                 </div>
-                <h3 className="font-display text-xl font-semibold text-slate-900 mb-2">
-                  Walk-ins, scheduled slots, and teleconsults in one sequence
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                  Assign sequential tokens (#01, #02, #03), filter Waiting vs. In Consult, and
-                  advance patients with zero double-entry. Real-time cloud sync keeps reception
-                  and doctor cabins aligned instantly.
-                </p>
-              </div>
-              <div className="border-t border-slate-100 pt-4 grid grid-cols-3 gap-4 text-xs">
-                <div>
-                  <div className="font-mono font-semibold text-slate-900 tabular-nums">4 sec</div>
-                  <div className="text-slate-500">Token check-in</div>
-                </div>
-                <div>
-                  <div className="font-mono font-semibold text-slate-900 tabular-nums">25 / day</div>
-                  <div className="text-slate-500">Starter quota</div>
-                </div>
-                <div>
-                  <div className="font-mono font-semibold text-slate-900 tabular-nums">Live</div>
-                  <div className="text-slate-500">Multi-tab sync</div>
+                <div className="sm:col-span-5 bg-slate-100 min-h-[220px] sm:min-h-full overflow-hidden border-t sm:border-t-0 sm:border-l border-slate-200">
+                  {!receptionImgFailed ? (
+                    <img
+                      src={`${import.meta.env.BASE_URL}src/assets/images/clinic_reception_checkin_1796894939210.jpg`}
+                      alt="Clinic receptionist coordinating patient check-ins at a modern front desk"
+                      referrerPolicy="no-referrer"
+                      onError={() => setReceptionImgFailed(true)}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-slate-100">
+                      <Users className="w-8 h-8 text-teal-700" />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -343,8 +375,8 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
                 {!suiteImgFailed ? (
                   <img
-                    src={`${import.meta.env.BASE_URL}src/assets/images/clinic_consultation_suite_1796883818291.jpg`}
-                    alt="Doctor consultation room with minimalist desk and daylight window"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/clinic_doctor_consultation_1796894940344.jpg`}
+                    alt="Attending physician reviewing digital patient prescription notes on a tablet"
                     referrerPolicy="no-referrer"
                     onError={() => setSuiteImgFailed(true)}
                     className="w-full h-full object-cover"
@@ -357,14 +389,14 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               </div>
               <div className="p-6">
                 <div className="font-mono text-xs font-medium text-teal-700 mb-1">
-                  02. 30-Second Digital Rx
+                  02. 30-Second Digital Rx &amp; Templates
                 </div>
-                <h3 className="font-display text-lg font-semibold text-slate-900 mb-1.5">
-                  Diagnosis, prescription &amp; fee settled in one drawer
+                <h3 className="font-display text-lg font-bold tracking-tight text-slate-900 mb-1.5">
+                  Vitals, exam shorthands &amp; Rx PDF in one drawer
                 </h3>
-                <p className="text-sm text-slate-600">
-                  Capture chief complaint, diagnosis, and prescription notes directly on the token
-                  and issue a paid receipt atomically.
+                <p className="text-sm text-slate-600 leading-relaxed">
+                  Apply custom OPD examination templates, record vitals, and print or share clean
+                  digital prescriptions in seconds.
                 </p>
               </div>
             </div>
@@ -376,7 +408,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 </span>
                 <IndianRupee className="w-4 h-4 text-slate-400" />
               </div>
-              <h3 className="font-display text-lg font-semibold text-slate-900 mb-2">
+              <h3 className="font-display text-lg font-bold tracking-tight text-slate-900 mb-2">
                 Track daily clinic collections against your OPD target
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
@@ -392,13 +424,71 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 </span>
                 <MessageSquare className="w-4 h-4 text-slate-400" />
               </div>
-              <h3 className="font-display text-lg font-semibold text-slate-900 mb-2">
+              <h3 className="font-display text-lg font-bold tracking-tight text-slate-900 mb-2">
                 Zero per-SMS charges using pre-filled WhatsApp links
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Send formatted token numbers and slot reminders directly through WhatsApp Web or
-                mobile with zero third-party messaging gateway cost.
+                Send formatted token numbers, slot confirmations, and digital visit summaries
+                directly through WhatsApp with zero messaging gateway cost.
               </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Full-Width Value Proposition Banner */}
+        <section className="max-w-[1200px] mx-auto px-6 pb-14">
+          <div className="bg-teal-950 text-white rounded-xl p-7 sm:p-10 border border-teal-900">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-teal-800/80">
+              <div className="max-w-2xl">
+                <p className="text-xs font-medium text-teal-300 tracking-wide mb-2">
+                  Built for Every Consultation Hour
+                </p>
+                <h2
+                  className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight"
+                  style={{ textWrap: 'balance' }}
+                >
+                  One synchronized system from front desk check-in to signed digital prescription.
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => void onSignIn()}
+                disabled={signingIn}
+                className="inline-flex items-center gap-2 px-5 py-3 text-sm font-semibold text-teal-950 bg-white hover:bg-teal-50 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 self-start lg:self-auto cursor-pointer"
+              >
+                {signingIn ? 'Connecting...' : 'Open Clinic Workspace'}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="pt-8 grid grid-cols-1 md:grid-cols-3 gap-8">
+              <div>
+                <div className="font-display text-base font-semibold text-white tracking-wide mb-1.5">
+                  Front Desk Reception
+                </div>
+                <p className="text-sm text-teal-100/85 leading-relaxed tracking-[0.01em]">
+                  Register walk-ins in seconds, coordinate morning and evening shifts, and keep
+                  waiting patients informed with clear token numbers.
+                </p>
+              </div>
+              <div>
+                <div className="font-display text-base font-semibold text-white tracking-wide mb-1.5">
+                  Doctor Consultation Cabin
+                </div>
+                <p className="text-sm text-teal-100/85 leading-relaxed tracking-[0.01em]">
+                  Record vitals quickly, apply reusable specialty exam templates, and generate
+                  clean clinic-branded Rx PDFs in one flow.
+                </p>
+              </div>
+              <div>
+                <div className="font-display text-base font-semibold text-white tracking-wide mb-1.5">
+                  Billing &amp; Rx Insights
+                </div>
+                <p className="text-sm text-teal-100/85 leading-relaxed tracking-[0.01em]">
+                  Reconcile daily UPI, cash, and card receipts automatically and review top
+                  prescribed medicines and diagnosis trends.
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -410,22 +500,22 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="w-20 h-20 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
                 {!docImgFailed ? (
                   <img
-                    src={`${import.meta.env.BASE_URL}src/assets/images/doctor_avatar_primary_1796883820387.jpg`}
-                    alt="Dr. Rajesh Kumar, MD"
+                    src={`${import.meta.env.BASE_URL}src/assets/images/doctor_portrait_editorial_1796894939871.jpg`}
+                    alt="Dr. Ravi Sharma, Chief Physician in Internal Medicine"
                     referrerPolicy="no-referrer"
                     onError={() => setDocImgFailed(true)}
                     className="w-full h-full object-cover"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-teal-700 font-semibold">
-                    RK
+                    RS
                   </div>
                 )}
               </div>
               <div>
-                <div className="font-display font-semibold text-slate-900">Dr. Rajesh Kumar, MD</div>
+                <div className="font-display font-bold text-slate-900">Dr. Ravi Sharma, MD</div>
                 <div className="text-xs text-slate-500 mt-0.5">
-                  Aarogya Family Clinic · Pune
+                  Chief Physician, Internal Medicine · Pune
                 </div>
               </div>
             </div>
@@ -451,7 +541,10 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
         <section id="pricing" className="max-w-[1200px] mx-auto px-6 py-14 border-t border-slate-200">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-2">
+              <h2
+                className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-slate-900 mb-2"
+                style={{ textWrap: 'balance' }}
+              >
                 Simple, transparent plans for every clinic
               </h2>
               <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
@@ -464,7 +557,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <button
                 type="button"
                 onClick={() => setBillingCycle('monthly')}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   billingCycle === 'monthly'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -475,7 +568,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <button
                 type="button"
                 onClick={() => setBillingCycle('annual')}
-                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   billingCycle === 'annual'
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -551,7 +644,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                     type="button"
                     onClick={() => void onSignIn()}
                     disabled={signingIn}
-                    className={`w-full py-2.5 px-4 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    className={`w-full py-2.5 px-4 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isHighlighted
                         ? 'bg-teal-700 text-white hover:bg-teal-800'
                         : 'bg-slate-100 text-slate-900 hover:bg-slate-200'
@@ -569,11 +662,14 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
         <section id="workflow" className="max-w-[1200px] mx-auto px-6 py-14 border-t border-slate-200">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-5">
-              <div className="inline-flex items-center gap-2 text-xs font-medium text-teal-700 mb-2">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold text-teal-700 mb-2">
                 <Stethoscope className="w-4 h-4" />
                 <span>5-Minute Clinic Setup</span>
               </div>
-              <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 mb-3">
+              <h2
+                className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-slate-900 mb-3"
+                style={{ textWrap: 'balance' }}
+              >
                 From walk-in check-in to digital Rx without paperwork
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed mb-6">
@@ -585,7 +681,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 type="button"
                 onClick={() => void onSignIn()}
                 disabled={signingIn}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 {signingIn ? 'Connecting...' : 'Launch Clinic Workspace'}
                 <ArrowRight className="w-4 h-4" />
@@ -650,7 +746,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-[1200px] mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="font-display font-semibold text-slate-900">ClinicFlow</div>
+          <div className="font-display font-bold text-slate-900">ClinicFlow</div>
           <div>Outpatient Queue, Digital Rx &amp; Clinic Revenue Platform</div>
         </div>
       </footer>
