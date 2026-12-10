@@ -24,6 +24,7 @@ import type {
   ExamTemplateRecord,
   InvoiceRecord,
   PatientRecord,
+  UpgradeRequestRecord,
 } from '../types/clinic';
 import { BillingView } from './workspace/BillingView';
 import { PatientsView } from './workspace/PatientsView';
@@ -65,7 +66,10 @@ export function WorkspaceApp({
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
   const [invoices, setInvoices] = useState<InvoiceRecord[]>([]);
   const [examTemplates, setExamTemplates] = useState<ExamTemplateRecord[]>([]);
+  const [upgradeRequests, setUpgradeRequests] = useState<UpgradeRequestRecord[]>([]);
+  const [adminUpgradeRequests, setAdminUpgradeRequests] = useState<UpgradeRequestRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const isPlatformAdmin = (userEmail || '').toLowerCase() === 'hello.shrikantai@gmail.com';
 
   useEffect(() => {
     if (!uid || !clinicId) return;
@@ -155,14 +159,53 @@ export function WorkspaceApp({
       },
     );
 
+    const upgradePath = 'upgradeRequests';
+    const unsubUpgrades = onSnapshot(
+      query(collection(db, upgradePath), where('ownerId', '==', uid), limit(30)),
+      (snap) => {
+        setUpgradeRequests(
+          snap.docs
+            .map((d) => ({
+              id: d.id,
+              ...(d.data() as Omit<UpgradeRequestRecord, 'id'>),
+            }))
+            .sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0)),
+        );
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, upgradePath);
+      },
+    );
+
+    const unsubAdminUpgrades = isPlatformAdmin
+      ? onSnapshot(
+          query(collection(db, upgradePath), limit(50)),
+          (snap) => {
+            setAdminUpgradeRequests(
+              snap.docs
+                .map((d) => ({
+                  id: d.id,
+                  ...(d.data() as Omit<UpgradeRequestRecord, 'id'>),
+                }))
+                .sort((a, b) => (b.createdAt?.seconds ?? 0) - (a.createdAt?.seconds ?? 0)),
+            );
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, upgradePath);
+          },
+        )
+      : () => {};
+
     return () => {
       unsubClinic();
       unsubPatients();
       unsubAppts();
       unsubInvoices();
       unsubTemplates();
+      unsubUpgrades();
+      unsubAdminUpgrades();
     };
-  }, [uid, clinicId]);
+  }, [uid, clinicId, isPlatformAdmin]);
 
   const activeNav = NAV_ITEMS.find((n) => n.id === activeTab) || NAV_ITEMS[0];
 
@@ -357,7 +400,15 @@ export function WorkspaceApp({
             />
           )}
           {activeTab === 'plans' && (
-            <PlansDeployView clinic={clinic} appointments={appointments} />
+            <PlansDeployView
+              uid={uid}
+              userEmail={userEmail}
+              isPlatformAdmin={isPlatformAdmin}
+              clinic={clinic}
+              appointments={appointments}
+              upgradeRequests={upgradeRequests}
+              adminUpgradeRequests={adminUpgradeRequests}
+            />
           )}
         </main>
       </div>
