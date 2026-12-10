@@ -5,6 +5,7 @@ import {
   getTodayIsoDate,
   markInvoiceRefunded,
 } from '../../lib/clinicService';
+import { isStaticPagesHost } from '../../lib/staticFallbacks';
 import type {
   AppointmentRecord,
   ClinicRecord,
@@ -66,6 +67,9 @@ export function BillingView({ clinic, appointments, invoices }: BillingViewProps
   }, [appointments, invoices, today]);
 
   useEffect(() => {
+    if (isStaticPagesHost()) {
+      return;
+    }
     let cancelled = false;
     async function syncSummary() {
       try {

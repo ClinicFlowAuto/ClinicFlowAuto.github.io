@@ -32,6 +32,7 @@ import {
 import {
   buildLocalWhatsAppReminder,
   buildLocalWhatsAppVisitSummary,
+  isStaticPagesHost,
 } from '../../lib/staticFallbacks';
 import type {
   AppointmentRecord,
@@ -281,27 +282,29 @@ export function QueueView({
     };
     try {
       let resolved: { message: string; waUrl: string } | null = null;
-      try {
-        const token = await getAuthBearerToken();
-        const resp = await fetch('/api/whatsapp/format-reminder', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-        if (resp.ok) {
-          const data = (await resp.json()) as {
-            message?: string;
-            waUrl?: string;
-          };
-          if (data.message && data.waUrl) {
-            resolved = { message: data.message, waUrl: data.waUrl };
+      if (!isStaticPagesHost()) {
+        try {
+          const token = await getAuthBearerToken();
+          const resp = await fetch('/api/whatsapp/format-reminder', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+          });
+          if (resp.ok) {
+            const data = (await resp.json()) as {
+              message?: string;
+              waUrl?: string;
+            };
+            if (data.message && data.waUrl) {
+              resolved = { message: data.message, waUrl: data.waUrl };
+            }
           }
+        } catch {
+          // Static hosting (GitHub Pages) fallback below
         }
-      } catch {
-        // Static hosting (GitHub Pages) fallback below
       }
 
       const finalResult = resolved || buildLocalWhatsAppReminder(payload);
@@ -342,27 +345,29 @@ export function QueueView({
     };
     try {
       let resolved: { message: string; waUrl: string } | null = null;
-      try {
-        const token = await getAuthBearerToken();
-        const resp = await fetch('/api/whatsapp/format-visit-summary', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(payload),
-        });
-        if (resp.ok) {
-          const data = (await resp.json()) as {
-            message?: string;
-            waUrl?: string;
-          };
-          if (data.message && data.waUrl) {
-            resolved = { message: data.message, waUrl: data.waUrl };
+      if (!isStaticPagesHost()) {
+        try {
+          const token = await getAuthBearerToken();
+          const resp = await fetch('/api/whatsapp/format-visit-summary', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+          });
+          if (resp.ok) {
+            const data = (await resp.json()) as {
+              message?: string;
+              waUrl?: string;
+            };
+            if (data.message && data.waUrl) {
+              resolved = { message: data.message, waUrl: data.waUrl };
+            }
           }
+        } catch {
+          // Static hosting (GitHub Pages) fallback below
         }
-      } catch {
-        // Static hosting (GitHub Pages) fallback below
       }
 
       const finalResult = resolved || buildLocalWhatsAppVisitSummary(payload);

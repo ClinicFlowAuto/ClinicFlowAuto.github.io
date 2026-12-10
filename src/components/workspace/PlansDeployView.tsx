@@ -16,6 +16,7 @@ import {
   DEFAULT_DEPLOY_CHECKS,
   DEFAULT_PLANS,
   buildLocalCheckoutIntent,
+  isStaticPagesHost,
 } from '../../lib/staticFallbacks';
 import type {
   AppointmentRecord,
@@ -82,6 +83,10 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
   }, [clinic]);
 
   useEffect(() => {
+    if (isStaticPagesHost()) {
+      return;
+    }
+
     fetch('/api/plans')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -111,25 +116,27 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
     setStatusMsg(null);
     try {
       let resolvedCheckout: CheckoutIntentPayload | null = null;
-      try {
-        const token = await getAuthBearerToken();
-        const resp = await fetch('/api/billing/checkout-intent', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            clinicId: clinic.id,
-            planId,
-            billingCycle: cycle,
-          }),
-        });
-        if (resp.ok) {
-          resolvedCheckout = (await resp.json()) as CheckoutIntentPayload;
+      if (!isStaticPagesHost()) {
+        try {
+          const token = await getAuthBearerToken();
+          const resp = await fetch('/api/billing/checkout-intent', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              clinicId: clinic.id,
+              planId,
+              billingCycle: cycle,
+            }),
+          });
+          if (resp.ok) {
+            resolvedCheckout = (await resp.json()) as CheckoutIntentPayload;
+          }
+        } catch {
+          // Static hosting (GitHub Pages) fallback below
         }
-      } catch {
-        // Static hosting (GitHub Pages) fallback below
       }
 
       setCheckout(
@@ -389,13 +396,26 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
                 <Copy className="w-3.5 h-3.5" />
                 {copiedKey === 'upi' ? 'Copied UPI Link' : 'Copy UPI Intent'}
               </button>
-              <a
-                href={checkout.upiIntentUrl}
+              <button
+                type="button"
+                onClick={() => {
+                  const isMobile =
+                    typeof navigator !== 'undefined' &&
+                    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+                  if (isMobile) {
+                    window.location.href = checkout.upiIntentUrl;
+                    return;
+                  }
+                  void copyText('upi', checkout.upiIntentUrl);
+                  setStatusMsg(
+                    `Desktop browsers do not handle upi:// links directly. Copied UPI link — pay ₹${checkout.totalInr.toLocaleString('en-IN')} to clinicflow@upi on your phone, then click Confirm & Activate.`,
+                  );
+                }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg"
               >
                 Pay via UPI App
                 <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+              </button>
               <button
                 type="button"
                 disabled={busyPlan !== null}
