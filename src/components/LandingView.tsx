@@ -84,8 +84,6 @@ const FALLBACK_PLANS: TierSummary[] = [
 export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps) {
   const [plans, setPlans] = useState<TierSummary[]>(FALLBACK_PLANS);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('monthly');
-  const [proCount, setProCount] = useState<number>(21);
-  const [growthCount, setGrowthCount] = useState<number>(4);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [suiteImgFailed, setSuiteImgFailed] = useState(false);
   const [docImgFailed, setDocImgFailed] = useState(false);
@@ -106,10 +104,6 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
         // Fallback plans already populated
       });
   }, []);
-
-  const monthlyRevenue = proCount * 999 + growthCount * 2499;
-  const dailyRevenue = Math.round(monthlyRevenue / 30);
-  const targetPct = Math.min(250, Math.round((dailyRevenue / 1000) * 100));
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
@@ -182,7 +176,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 <p className="text-base text-slate-600 leading-relaxed max-w-[54ch] mb-8">
                   ClinicFlow gives independent doctors and polyclinics a live walk-in token queue,
                   30-second digital prescriptions, one-tap WhatsApp reminders, and UPI collection
-                  tracking—starting at ₹299/month and built for sustainable ₹1,000/day SaaS operations.
+                  tracking—everything your reception desk and consultation cabin need in one place.
                 </p>
 
                 {authError && (
@@ -259,11 +253,11 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="text-xs text-slate-600 mt-1">Unlimited tokens + CSV + WhatsApp</div>
             </div>
             <div className="p-5">
-              <div className="text-xs text-slate-500 mb-1">Daily Revenue Target</div>
+              <div className="text-xs text-slate-500 mb-1">OPD Check-In</div>
               <div className="font-mono text-2xl font-semibold text-teal-700 tabular-nums">
-                ₹1,000 / day
+                4 sec
               </div>
-              <div className="text-xs text-slate-600 mt-1">₹30,000 / month recurring benchmark</div>
+              <div className="text-xs text-slate-600 mt-1">Walk-in tokens &amp; WhatsApp alerts</div>
             </div>
             <div className="p-5">
               <div className="text-xs text-slate-500 mb-1">Consult &amp; Rx Speed</div>
@@ -357,7 +351,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 <IndianRupee className="w-4 h-4 text-slate-400" />
               </div>
               <h3 className="font-display text-lg font-semibold text-slate-900 mb-2">
-                Track daily collections against your ₹1,000/day benchmark
+                Track daily clinic collections against your OPD target
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
                 Every completed paid visit generates an immutable receipt split across UPI, Cash,
@@ -427,16 +421,16 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
           </div>
         </section>
 
-        {/* Pricing + INR 1,000/day Revenue Engine */}
+        {/* Clinic Plans */}
         <section id="pricing" className="max-w-[1200px] mx-auto px-6 py-14 border-t border-slate-200">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-2">
-                Starter &amp; Pro SaaS model built for ₹1,000/day
+                Simple, transparent plans for every clinic
               </h2>
               <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
-                Onboard solo clinics on Starter (₹299/mo), then scale high-volume practices to Clinic
-                Pro (₹999/mo) and Multi-Specialty Growth (₹2,499/mo).
+                Start with Starter at ₹299/month for solo OPDs, or choose Clinic Pro and
+                Multi-Specialty Growth for unlimited daily tokens and multi-doctor coordination.
               </p>
             </div>
 
@@ -466,7 +460,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {plans.map((plan) => {
               const price =
                 billingCycle === 'annual' ? plan.annualMonthlyPriceInr : plan.monthlyPriceInr;
@@ -542,98 +536,6 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 </div>
               );
             })}
-          </div>
-
-          {/* Interactive ₹1,000/day Unit Economics Calculator */}
-          <div className="bg-white border border-slate-200 rounded-xl p-7 lg:p-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-6 space-y-6">
-                <div>
-                  <h3 className="font-display text-lg font-bold text-slate-900 mb-1">
-                    ₹1,000/day Revenue Target Simulator
-                  </h3>
-                  <p className="text-sm text-slate-600">
-                    Model your SaaS mix to cross ₹30,000/month (₹1,000/day) with zero clinic
-                    hardware or IT maintenance.
-                  </p>
-                </div>
-
-                <div className="space-y-4">
-                  <div>
-                    <div className="flex justify-between text-sm mb-1.5">
-                      <label htmlFor="pro-slider" className="font-medium text-slate-700">
-                        Clinic Pro Subscribers (₹999/mo)
-                      </label>
-                      <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                        {proCount} clinics
-                      </span>
-                    </div>
-                    <input
-                      id="pro-slider"
-                      type="range"
-                      min={0}
-                      max={60}
-                      value={proCount}
-                      onChange={(e) => setProCount(Number(e.target.value))}
-                      className="w-full accent-teal-700 cursor-pointer"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex justify-between text-sm mb-1.5">
-                      <label htmlFor="growth-slider" className="font-medium text-slate-700">
-                        Growth Subscribers (₹2,499/mo)
-                      </label>
-                      <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                        {growthCount} clinics
-                      </span>
-                    </div>
-                    <input
-                      id="growth-slider"
-                      type="range"
-                      min={0}
-                      max={20}
-                      value={growthCount}
-                      onChange={(e) => setGrowthCount(Number(e.target.value))}
-                      className="w-full accent-teal-700 cursor-pointer"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-6">
-                <div className="grid grid-cols-2 gap-4 mb-5">
-                  <div>
-                    <div className="text-xs text-slate-500 mb-1">Daily Run Rate</div>
-                    <div className="font-mono text-2xl font-bold text-teal-700 tabular-nums">
-                      ₹{dailyRevenue.toLocaleString('en-IN')} / day
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xs text-slate-500 mb-1">Monthly Recurring (MRR)</div>
-                    <div className="font-mono text-2xl font-bold text-slate-900 tabular-nums">
-                      ₹{monthlyRevenue.toLocaleString('en-IN')} / mo
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mb-2 flex justify-between text-xs">
-                  <span className="text-slate-600 font-medium">Progress toward ₹1,000/day goal</span>
-                  <span className="font-mono font-semibold text-slate-900 tabular-nums">
-                    {targetPct}%
-                  </span>
-                </div>
-                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-teal-700 transition-all duration-200"
-                    style={{ width: `${Math.min(100, targetPct)}%` }}
-                  />
-                </div>
-                <p className="text-xs text-slate-500 mt-3">
-                  At 21 Pro + 4 Growth clinics, monthly recurring revenue crosses ₹30,975.
-                </p>
-              </div>
-            </div>
           </div>
         </section>
 
