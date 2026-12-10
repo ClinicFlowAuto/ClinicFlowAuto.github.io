@@ -79,7 +79,7 @@ export function ClinicOnboarding({
               Set up your clinic workspace
             </h1>
             <p className="text-sm text-slate-600">
-              Starts on Starter Free (₹0/mo, up to 25 daily tokens). Upgrade anytime to Clinic Pro.
+              Starts on Starter (₹299/mo, up to 25 daily tokens). Upgrade anytime to Clinic Pro.
             </p>
           </div>
 

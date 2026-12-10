@@ -192,7 +192,7 @@ export function WorkspaceApp({
           <div className="px-4 py-4 border-b border-slate-100">
             <div className="text-sm font-semibold text-slate-900 truncate">{clinic.name}</div>
             <div className="text-xs text-slate-500 truncate mt-0.5">
-              {clinic.city} · <span className="uppercase font-mono">{clinic.plan}</span>
+              {clinic.city} · <span className="uppercase font-mono">{clinic.plan === 'free' ? 'Starter' : clinic.plan}</span>
             </div>
           </div>
 

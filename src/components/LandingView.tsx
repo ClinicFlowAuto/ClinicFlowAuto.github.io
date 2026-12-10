@@ -21,10 +21,10 @@ interface LandingViewProps {
 const FALLBACK_PLANS: TierSummary[] = [
   {
     id: 'free',
-    name: 'Starter Free',
+    name: 'Starter',
     audience: 'For solo practitioners getting started',
-    monthlyPriceInr: 0,
-    annualMonthlyPriceInr: 0,
+    monthlyPriceInr: 299,
+    annualMonthlyPriceInr: 239,
     dailyQueueLimit: 25,
     staffSeats: 1,
     features: [
@@ -182,7 +182,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 <p className="text-base text-slate-600 leading-relaxed max-w-[54ch] mb-8">
                   ClinicFlow gives independent doctors and polyclinics a live walk-in token queue,
                   30-second digital prescriptions, one-tap WhatsApp reminders, and UPI collection
-                  tracking—free to start and built for sustainable ₹1,000/day SaaS operations.
+                  tracking—starting at ₹299/month and built for sustainable ₹1,000/day SaaS operations.
                 </p>
 
                 {authError && (
@@ -201,14 +201,14 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                     disabled={signingIn}
                     className="inline-flex items-center gap-2.5 px-5 py-3 text-sm font-semibold text-white bg-teal-700 hover:bg-teal-800 disabled:opacity-60 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
                   >
-                    {signingIn ? 'Signing in...' : 'Start Free with Google'}
+                    {signingIn ? 'Signing in...' : 'Start with Google'}
                     <ArrowRight className="w-4 h-4" />
                   </button>
                   <a
                     href="#pricing"
                     className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap shrink-0"
                   >
-                    View Free &amp; Pro Plans
+                    View Starter &amp; Pro Plans
                   </a>
                 </div>
               </div>
@@ -247,7 +247,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
             <div className="p-5">
               <div className="text-xs text-slate-500 mb-1">Starter Plan</div>
               <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-                ₹0 / mo
+                ₹299 / mo
               </div>
               <div className="text-xs text-slate-600 mt-1">Up to 25 OPD tokens daily</div>
             </div>
@@ -310,7 +310,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 </div>
                 <div>
                   <div className="font-mono font-semibold text-slate-900 tabular-nums">25 / day</div>
-                  <div className="text-slate-500">Included free</div>
+                  <div className="text-slate-500">Starter quota</div>
                 </div>
                 <div>
                   <div className="font-mono font-semibold text-slate-900 tabular-nums">Live</div>
@@ -432,10 +432,10 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-10">
             <div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 mb-2">
-                Free + Premium SaaS model built for ₹1,000/day
+                Starter &amp; Pro SaaS model built for ₹1,000/day
               </h2>
               <p className="text-sm sm:text-base text-slate-600 max-w-2xl">
-                Acquire solo clinics on Starter Free, then convert high-volume practices to Clinic
+                Onboard solo clinics on Starter (₹299/mo), then scale high-volume practices to Clinic
                 Pro (₹999/mo) and Multi-Specialty Growth (₹2,499/mo).
               </p>
             </div>
@@ -537,7 +537,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                         : 'bg-slate-100 text-slate-900 hover:bg-slate-200'
                     }`}
                   >
-                    {plan.id === 'free' ? 'Start Free Workspace' : `Choose ${plan.name}`}
+                    {`Choose ${plan.name}`}
                   </button>
                 </div>
               );
