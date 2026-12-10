@@ -340,6 +340,70 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "ExamTemplate": {
+      "title": "ExamTemplate",
+      "description": "Customizable OPD clinical examination template with vitals, chief complaint shorthand, assessment, and Rx preset.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clinicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "shorthandTag": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "complaintText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "vitalsSnippet": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240
+        },
+        "diagnosisSnippet": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "rxSnippet": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clinicId",
+        "title",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -358,6 +422,10 @@
     "/clinics/{clinicId}/invoices/{invoiceId}": {
       "schema": { "$ref": "#/entities/Invoice" },
       "description": "Paid receipts and financial ledger entries for clinic revenue tracking."
+    },
+    "/clinics/{clinicId}/examTemplates/{templateId}": {
+      "schema": { "$ref": "#/entities/ExamTemplate" },
+      "description": "Customizable clinic OPD examination templates, vitals presets, and chief complaint shorthands."
     }
   }
 }

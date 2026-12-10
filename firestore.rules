@@ -178,6 +178,28 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidExamTemplate(data, clinicId) {
+      return data.keys().hasAll([
+          'ownerId', 'clinicId', 'title', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'clinicId', 'title', 'shorthandTag', 'complaintText',
+          'vitalsSnippet', 'diagnosisSnippet', 'rxSnippet', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.clinicId)
+        && data.clinicId == clinicId
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 60
+        && (!('shorthandTag' in data) || (data.shorthandTag is string && data.shorthandTag.size() <= 32))
+        && (!('complaintText' in data) || (data.complaintText is string && data.complaintText.size() <= 240))
+        && (!('vitalsSnippet' in data) || (data.vitalsSnippet is string && data.vitalsSnippet.size() <= 240))
+        && (!('diagnosisSnippet' in data) || (data.diagnosisSnippet is string && data.diagnosisSnippet.size() <= 500))
+        && (!('rxSnippet' in data) || (data.rxSnippet is string && data.rxSnippet.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isClinicOwner(clinicId) {
       return isVerifiedUser()
         && exists(/databases/$(database)/documents/clinics/$(clinicId))
@@ -368,6 +390,45 @@ service cloud.firestore {
         allow delete: if isVerifiedUser()
           && isValidId(clinicId)
           && isValidId(invoiceId)
+          && (existing().ownerId == request.auth.uid || isAdmin())
+          && isClinicOwner(clinicId);
+      }
+
+      // --- OPD Examination Templates Subcollection ---
+      match /examTemplates/{templateId} {
+        allow get: if isSignedIn() && isValidId(clinicId) && isValidId(templateId) && (
+          existing().ownerId == request.auth.uid || isAdmin()
+        );
+        allow list: if isSignedIn() && isValidId(clinicId) && (
+          existing().ownerId == request.auth.uid || isAdmin()
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(clinicId)
+          && isValidId(templateId)
+          && isValidExamTemplate(incoming(), clinicId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isClinicOwner(clinicId);
+        allow update: if isVerifiedUser()
+          && isValidId(clinicId)
+          && isValidId(templateId)
+          && (existing().ownerId == request.auth.uid || isAdmin())
+          && isValidExamTemplate(incoming(), clinicId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().clinicId == existing().clinicId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'shorthandTag', 'complaintText', 'vitalsSnippet',
+              'diagnosisSnippet', 'rxSnippet', 'updatedAt'
+            ])
+          )
+          && isClinicOwner(clinicId);
+        allow delete: if isVerifiedUser()
+          && isValidId(clinicId)
+          && isValidId(templateId)
           && (existing().ownerId == request.auth.uid || isAdmin())
           && isClinicOwner(clinicId);
       }
