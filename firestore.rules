@@ -66,7 +66,7 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
-        && data.ownerId == request.auth.uid
+        && (data.ownerId == request.auth.uid || isAdmin())
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 80
         && data.specialty is string && data.specialty.size() >= 2 && data.specialty.size() <= 60
         && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
@@ -218,10 +218,81 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidUpgradeRequest(data) {
+      return data.keys().hasAll([
+          'ownerId', 'clinicId', 'clinicName', 'ownerEmail', 'orderRef',
+          'requestedPlan', 'billingCycle', 'amountInr', 'utrNumber', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'clinicId', 'clinicName', 'ownerEmail', 'orderRef',
+          'requestedPlan', 'billingCycle', 'amountInr', 'utrNumber', 'status',
+          'reviewedBy', 'reviewNote', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.clinicId)
+        && data.clinicName is string && data.clinicName.size() >= 2 && data.clinicName.size() <= 80
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 120
+        && data.orderRef is string && data.orderRef.matches('^CF-(PRO|GROWTH)-[A-Z0-9]{6,16}$')
+        && data.requestedPlan in ['pro', 'growth']
+        && data.billingCycle in ['monthly', 'annual']
+        && (
+          (data.requestedPlan == 'pro' && data.billingCycle == 'monthly' && data.amountInr == 1179) ||
+          (data.requestedPlan == 'pro' && data.billingCycle == 'annual' && data.amountInr == 11314) ||
+          (data.requestedPlan == 'growth' && data.billingCycle == 'monthly' && data.amountInr == 2949) ||
+          (data.requestedPlan == 'growth' && data.billingCycle == 'annual' && data.amountInr == 28306)
+        )
+        && data.utrNumber is string && data.utrNumber.size() >= 8 && data.utrNumber.size() <= 32
+        && data.utrNumber.matches('^[a-zA-Z0-9_\\-]{8,32}$')
+        && data.status in ['pending', 'approved', 'rejected']
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 120))
+        && (!('reviewNote' in data) || (data.reviewNote is string && data.reviewNote.size() <= 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
     function isClinicOwner(clinicId) {
       return isVerifiedUser()
         && exists(/databases/$(database)/documents/clinics/$(clinicId))
         && get(/databases/$(database)/documents/clinics/$(clinicId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Upgrade Requests Collection (Admin-Verified Plan Activation) ---
+    match /upgradeRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(requestId)
+        && isValidUpgradeRequest(incoming())
+        && incoming().ownerId == request.auth.uid
+        && isClinicOwner(incoming().clinicId)
+        && incoming().status == 'pending'
+        && !('reviewedBy' in incoming())
+        && !('reviewNote' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(requestId)
+        && isValidUpgradeRequest(incoming())
+        && existing().status == 'pending'
+        && incoming().status in ['approved', 'rejected']
+        && incoming().ownerId == existing().ownerId
+        && incoming().clinicId == existing().clinicId
+        && incoming().orderRef == existing().orderRef
+        && incoming().requestedPlan == existing().requestedPlan
+        && incoming().billingCycle == existing().billingCycle
+        && incoming().amountInr == existing().amountInr
+        && incoming().utrNumber == existing().utrNumber
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewNote', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(requestId);
     }
 
     // --- Clinics Collection ---
@@ -235,6 +306,8 @@ service cloud.firestore {
       allow create: if isVerifiedUser()
         && isValidId(clinicId)
         && isValidClinic(incoming())
+        && incoming().ownerId == request.auth.uid
+        && (incoming().plan == 'free' || isAdmin())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isVerifiedUser()
@@ -247,15 +320,13 @@ service cloud.firestore {
         && (
           isAdmin()
           || (
-            incoming().diff(existing()).affectedKeys().hasOnly([
+            incoming().plan == existing().plan
+            && incoming().diff(existing()).affectedKeys().hasOnly([
               'name', 'specialty', 'city', 'dailyRevenueTargetInr',
               'consultationFeeInr', 'upiId', 'doctorName', 'morningStart',
               'morningEnd', 'eveningStart', 'eveningEnd', 'slotDurationMins',
               'workingDays', 'acceptingWalkIns', 'updatedAt'
             ])
-          )
-          || (
-            incoming().diff(existing()).affectedKeys().hasOnly(['plan', 'updatedAt'])
           )
         );
       allow delete: if isVerifiedUser() && isValidId(clinicId) && (
