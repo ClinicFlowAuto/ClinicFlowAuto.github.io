@@ -262,7 +262,7 @@ export function buildLocalCheckoutIntent(input: {
   const orderRef = `CF-${plan.id.toUpperCase()}-${randomHex}`;
   const upiParams = new URLSearchParams({
     pa: 'clinicflow@upi',
-    pn: 'ClinicFlow SaaS',
+    pn: 'ClinicFlow',
     tr: orderRef,
     tn: `${plan.name} (${input.billingCycle})`,
     am: String(totalInr),
