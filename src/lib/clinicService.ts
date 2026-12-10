@@ -12,6 +12,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { STARTER_EXAM_TEMPLATES, type ExamTemplateDraft } from './examTemplates';
+import { sanitizeVitalSignsRecord } from './vitalsUtils';
 import {
   BLUEPRINT_LIMITS,
   OperationType,
@@ -28,6 +29,7 @@ import type {
   QueueStage,
   SubscriptionPlan,
   VisitCategory,
+  VitalSignsRecord,
   WeekdayCode,
 } from '../types/clinic';
 
@@ -41,6 +43,15 @@ export function getTodayIsoDate(): string {
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, '0');
   const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getPastIsoDate(daysAgo: number): string {
+  const dt = new Date();
+  dt.setDate(dt.getDate() - daysAgo);
+  const y = dt.getFullYear();
+  const m = String(dt.getMonth() + 1).padStart(2, '0');
+  const d = String(dt.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
 }
 
@@ -196,6 +207,16 @@ export async function createClinicWorkspace(
         status: 'completed',
         diagnosis: 'Acute allergic rhinitis',
         prescription: 'Tab Montelukast-Levocetirizine 1 OD x 5 days; Saline nasal spray BD',
+        vitals: {
+          bpSystolic: 118,
+          bpDiastolic: 76,
+          pulseBpm: 84,
+          spo2Pct: 98,
+          tempF: 99.4,
+          weightKg: 58.2,
+          heightCm: 162,
+          bmi: 22.2,
+        },
         feeInr: fee || 500,
         paymentStatus: 'paid',
         paymentMethod: 'upi',
@@ -217,6 +238,37 @@ export async function createClinicWorkspace(
         updatedAt: serverTimestamp(),
       });
 
+      batch.set(doc(db, 'clinics', clinicId, 'appointments', makeSafeId('appt')), {
+        ownerId: uid,
+        clinicId,
+        patientId: samplePatients[1].id,
+        patientName: samplePatients[1].name,
+        patientPhone: samplePatients[1].phone,
+        tokenNumber: 4,
+        scheduledDate: getPastIsoDate(21),
+        slotTime: '10:15 AM',
+        visitType: 'scheduled',
+        chiefComplaint: 'Elevated BP readings at home',
+        status: 'completed',
+        diagnosis: 'Essential hypertension — started lifestyle sodium restriction & Telmisartan 40mg OD',
+        prescription: '1. Tab Telmisartan 40mg OD morning\n2. Low-salt diet (<5g/day) & daily brisk walk',
+        vitals: {
+          bpSystolic: 142,
+          bpDiastolic: 90,
+          pulseBpm: 82,
+          spo2Pct: 98,
+          tempF: 98.6,
+          weightKg: 78.5,
+          heightCm: 173,
+          bmi: 26.2,
+        },
+        feeInr: fee || 500,
+        paymentStatus: 'paid',
+        paymentMethod: 'upi',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+
       const appt2Id = makeSafeId('appt');
       batch.set(doc(db, 'clinics', clinicId, 'appointments', appt2Id), {
         ownerId: uid,
@@ -232,6 +284,16 @@ export async function createClinicWorkspace(
         status: 'in-consult',
         diagnosis: '',
         prescription: '',
+        vitals: {
+          bpSystolic: 132,
+          bpDiastolic: 84,
+          pulseBpm: 76,
+          spo2Pct: 99,
+          tempF: 98.4,
+          weightKg: 76.8,
+          heightCm: 173,
+          bmi: 25.7,
+        },
         feeInr: fee || 500,
         paymentStatus: 'pending',
         paymentMethod: 'upi',
@@ -452,6 +514,7 @@ export async function updateAppointmentConsultation(
     status: QueueStage;
     diagnosis?: string;
     prescription?: string;
+    vitals?: VitalSignsRecord;
     feeInr?: number;
     paymentStatus?: PaymentState;
     paymentMethod?: PaymentChannel;
@@ -464,6 +527,8 @@ export async function updateAppointmentConsultation(
   );
   const paymentStatus = updates.paymentStatus ?? appointment.paymentStatus;
   const paymentMethod = updates.paymentMethod ?? appointment.paymentMethod;
+  const cleanVitals =
+    updates.vitals !== undefined ? sanitizeVitalSignsRecord(updates.vitals) : undefined;
 
   try {
     const batch = writeBatch(db);
@@ -475,6 +540,7 @@ export async function updateAppointmentConsultation(
         updates.prescription ?? appointment.prescription ?? '',
         BLUEPRINT_LIMITS.PRESCRIPTION_MAX,
       ),
+      ...(cleanVitals ? { vitals: cleanVitals } : {}),
       feeInr,
       paymentStatus,
       paymentMethod,
