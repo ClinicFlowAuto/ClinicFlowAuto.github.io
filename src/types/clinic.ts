@@ -87,6 +87,7 @@ export interface InvoiceRecord {
   amountInr: number;
   paymentMethod: PaymentChannel;
   status: 'paid' | 'refunded';
+  refundReason?: string;
   issuedDate: string;
   createdAt: Timestamp | null;
   updatedAt: Timestamp | null;
