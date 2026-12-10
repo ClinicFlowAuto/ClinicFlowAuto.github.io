@@ -29,13 +29,19 @@ import {
 import {
   BUILTIN_COMPLAINT_SHORTHANDS,
   EMPTY_VITALS_DRAFT,
-  NORMAL_BASELINE_VITALS,
   formatVitalsLine,
   getEffectiveExamTemplates,
   mergeClinicalNote,
   type ExamTemplateDraft,
   type VitalsDraft,
 } from '../../lib/examTemplates';
+import {
+  buildPatientVitalsTimeline,
+  draftToVitalSignsRecord,
+  mergeVitalSources,
+  parseVitalsFromDiagnosis,
+  vitalSignsRecordToDraft,
+} from '../../lib/vitalsUtils';
 import { downloadPrescriptionPdf } from '../../lib/prescriptionPdf';
 import {
   formatShiftTimingsLine,
@@ -59,6 +65,7 @@ import type {
   VisitCategory,
 } from '../../types/clinic';
 import { ExamTemplatesModal } from './ExamTemplatesModal';
+import { VitalSignsChart } from './VitalSignsChart';
 
 interface QueueViewProps {
   uid: string;
@@ -222,6 +229,11 @@ export function QueueView({
     );
   }, [activeAppt, appointments]);
 
+  const vitalsTimeline = useMemo(() => {
+    if (!activeAppt) return [];
+    return buildPatientVitalsTimeline(appointments, activeAppt, vitalsDraft, diagnosis);
+  }, [appointments, activeAppt, vitalsDraft, diagnosis]);
+
   const handleRepeatLastRx = () => {
     if (!previousVisit) return;
     if (previousVisit.diagnosis) {
@@ -231,6 +243,13 @@ export function QueueView({
       setPrescription((prev) =>
         mergeClinicalNote(prev, previousVisit.prescription || '').slice(0, 1000),
       );
+    }
+    const prevHeight = previousVisit.vitals?.heightCm;
+    if (prevHeight !== undefined) {
+      setVitalsDraft((prev) => ({
+        ...prev,
+        heightCm: prev.heightCm || String(prevHeight),
+      }));
     }
   };
 
@@ -300,7 +319,8 @@ export function QueueView({
     setActiveAppt(appt);
     setDiagnosis(appt.diagnosis || '');
     setPrescription(appt.prescription || '');
-    setVitalsDraft(EMPTY_VITALS_DRAFT);
+    const initialVitals = mergeVitalSources(appt.vitals, appt.diagnosis);
+    setVitalsDraft(vitalSignsRecordToDraft(initialVitals));
     setConsultFee(String(appt.feeInr));
     setPayStatus(appt.paymentStatus === 'paid' ? 'paid' : 'paid');
     setPayChannel(appt.paymentMethod || 'upi');
@@ -311,6 +331,16 @@ export function QueueView({
     let nextDiag = diagnosis;
     if (tpl.vitalsSnippet.trim()) {
       nextDiag = mergeClinicalNote(nextDiag, tpl.vitalsSnippet);
+      const parsed = parseVitalsFromDiagnosis(tpl.vitalsSnippet);
+      const tplDraft = vitalSignsRecordToDraft(parsed);
+      setVitalsDraft((prev) => ({
+        bp: tplDraft.bp || prev.bp,
+        pulse: tplDraft.pulse || prev.pulse,
+        tempF: tplDraft.tempF || prev.tempF,
+        spo2: tplDraft.spo2 || prev.spo2,
+        weightKg: tplDraft.weightKg || prev.weightKg,
+        heightCm: tplDraft.heightCm || prev.heightCm,
+      }));
     }
     if (tpl.diagnosisSnippet.trim()) {
       nextDiag = mergeClinicalNote(nextDiag, tpl.diagnosisSnippet);
@@ -352,6 +382,7 @@ export function QueueView({
         status: nextStatus,
         diagnosis,
         prescription,
+        vitals: draftToVitalSignsRecord(vitalsDraft),
         feeInr: Number(consultFee) || 0,
         paymentStatus: nextStatus === 'completed' ? payStatus : activeAppt.paymentStatus,
         paymentMethod: payChannel,
@@ -503,6 +534,7 @@ export function QueueView({
         ? {
             diagnosisOverride: diagnosis,
             prescriptionOverride: prescription,
+            vitalsOverride: draftToVitalSignsRecord(vitalsDraft),
             feeInrOverride: Number(consultFee) || 0,
             paymentMethodOverride: payChannel,
             paymentStatusOverride: payStatus,
@@ -1129,7 +1161,7 @@ export function QueueView({
       {/* Consultation & Rx Drawer */}
       {activeAppt && (
         <div className="fixed inset-0 z-50 bg-slate-900/40 flex justify-end">
-          <div className="bg-white w-full max-w-lg h-full overflow-y-auto p-6 border-l border-slate-200 flex flex-col justify-between">
+          <div className="bg-white w-full max-w-2xl h-full overflow-y-auto p-6 border-l border-slate-200 flex flex-col justify-between">
             <div>
               <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200 mb-5">
                 <div>
@@ -1177,7 +1209,7 @@ export function QueueView({
                 )}
 
                 {!(activeAppt.status === 'completed' && activeAppt.paymentStatus === 'paid') && (
-                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-slate-800">
                         OPD Examination Templates
@@ -1203,83 +1235,17 @@ export function QueueView({
                         </button>
                       ))}
                     </div>
-
-                    <div className="pt-2.5 border-t border-slate-200 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[11px] font-medium text-slate-600">
-                          Quick Vitals Shorthand
-                        </span>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setVitalsDraft(NORMAL_BASELINE_VITALS);
-                              insertVitalsIntoConsult(NORMAL_BASELINE_VITALS);
-                            }}
-                            className="text-[11px] font-medium text-slate-600 hover:text-teal-700 whitespace-nowrap shrink-0"
-                          >
-                            + Normal Baseline
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!formatVitalsLine(vitalsDraft)}
-                            onClick={() => insertVitalsIntoConsult(vitalsDraft)}
-                            className="px-2 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 disabled:opacity-50 border border-teal-200 rounded whitespace-nowrap shrink-0"
-                          >
-                            Insert Vitals
-                          </button>
-                        </div>
-                      </div>
-                      <div className="grid grid-cols-5 gap-1.5">
-                        <input
-                          type="text"
-                          aria-label="Blood pressure mmHg"
-                          placeholder="BP 120/80"
-                          maxLength={15}
-                          value={vitalsDraft.bp}
-                          onChange={(e) => setVitalsDraft((v) => ({ ...v, bp: e.target.value }))}
-                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
-                        />
-                        <input
-                          type="text"
-                          aria-label="Pulse bpm"
-                          placeholder="PR 76"
-                          maxLength={8}
-                          value={vitalsDraft.pulse}
-                          onChange={(e) => setVitalsDraft((v) => ({ ...v, pulse: e.target.value }))}
-                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
-                        />
-                        <input
-                          type="text"
-                          aria-label="Temperature Fahrenheit"
-                          placeholder="Temp 98.4"
-                          maxLength={8}
-                          value={vitalsDraft.tempF}
-                          onChange={(e) => setVitalsDraft((v) => ({ ...v, tempF: e.target.value }))}
-                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
-                        />
-                        <input
-                          type="text"
-                          aria-label="SpO2 percent"
-                          placeholder="SpO2 99"
-                          maxLength={6}
-                          value={vitalsDraft.spo2}
-                          onChange={(e) => setVitalsDraft((v) => ({ ...v, spo2: e.target.value }))}
-                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
-                        />
-                        <input
-                          type="text"
-                          aria-label="Weight kg"
-                          placeholder="Wt kg"
-                          maxLength={8}
-                          value={vitalsDraft.weightKg}
-                          onChange={(e) => setVitalsDraft((v) => ({ ...v, weightKg: e.target.value }))}
-                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
-                        />
-                      </div>
-                    </div>
                   </div>
                 )}
+
+                <VitalSignsChart
+                  patientName={activeAppt.patientName}
+                  vitalsDraft={vitalsDraft}
+                  onChangeDraft={setVitalsDraft}
+                  onCopyToNotes={insertVitalsIntoConsult}
+                  timeline={vitalsTimeline}
+                  readOnly={activeAppt.status === 'completed' && activeAppt.paymentStatus === 'paid'}
+                />
 
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1.5">
