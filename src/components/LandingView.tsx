@@ -6,6 +6,7 @@ import {
   FileText,
   IndianRupee,
   MessageSquare,
+  Monitor,
   Stethoscope,
   Users,
 } from 'lucide-react';
@@ -31,7 +32,7 @@ const FALLBACK_PLANS: TierSummary[] = [
       'Up to 25 OPD tokens per day',
       '1 doctor workspace + patient directory',
       'Digital consultation notes & Rx summary',
-      'UPI / Cash receipt tracking',
+      'Waiting-room TV display + UPI/Cash tracking',
     ],
     limits: {
       whatsappReminders: 'Manual 1-click template',
@@ -49,9 +50,9 @@ const FALLBACK_PLANS: TierSummary[] = [
     staffSeats: 4,
     features: [
       'Unlimited daily OPD tokens & walk-in queue',
-      'WhatsApp token & appointment reminder links',
-      'GST-ready CSV exports & daily INR target pacing',
-      'Up to 4 reception & doctor staff seats',
+      'Custom OPD exam templates + 1-click Repeat Last Rx',
+      'WhatsApp token & visit summary links (₹0 SMS fee)',
+      'GST-ready CSV exports & up to 4 staff seats',
     ],
     limits: {
       whatsappReminders: 'Unlimited 1-click WhatsApp links',
@@ -69,8 +70,8 @@ const FALLBACK_PLANS: TierSummary[] = [
     staffSeats: 15,
     features: [
       'Everything in Clinic Pro, unlimited doctors',
-      'Multi-room OPD queue coordination',
-      'Custom clinic UPI QR & branded receipts',
+      'Multi-room OPD queue & lobby display board',
+      'Branded Rx PDFs & custom clinic UPI receipts',
       'Priority WhatsApp & UPI billing support',
     ],
     limits: {
@@ -78,6 +79,39 @@ const FALLBACK_PLANS: TierSummary[] = [
       billingInvoices: 'Unlimited + full ledger export',
       analyticsDepth: '365-day clinic P&L & cohort telemetry',
     },
+  },
+];
+
+const MARKET_COMPARISON = [
+  {
+    dimension: 'Waiting-Room Token TV',
+    legacy: '₹15,000+ extra hardware or paid add-on module',
+    clinicflow: 'Built-in Lobby Display included in any browser',
+  },
+  {
+    dimension: 'Follow-Up Consultations',
+    legacy: 'Re-type symptoms and prescriptions every visit',
+    clinicflow: '1-click Repeat Last Rx + customizable OPD templates',
+  },
+  {
+    dimension: 'Patient Alerts & Rx Sharing',
+    legacy: 'DLT registration + per-SMS gateway charges',
+    clinicflow: '₹0 messaging fees via direct WhatsApp visit summaries',
+  },
+  {
+    dimension: 'Clinic Staff Onboarding',
+    legacy: '2–4 weeks of complex hospital ERP training',
+    clinicflow: '5-minute setup with 4-second walk-in token check-in',
+  },
+  {
+    dimension: 'Daily Collections & Accounts',
+    legacy: 'Paper slips, mixed UPI screenshots & manual Excel',
+    clinicflow: 'Live UPI/Cash/Card ledger with CA-ready CSV export',
+  },
+  {
+    dimension: 'Monthly Starting Price',
+    legacy: '₹1,500–₹4,000/mo with hidden setup contracts',
+    clinicflow: 'Starter at ₹299/mo · transparent plans, zero lock-in',
   },
 ];
 
@@ -92,7 +126,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
   useEffect(() => {
     if (
       typeof window !== 'undefined' &&
-      ['#top', '#capabilities', '#proof', '#pricing', '#workflow', '#deploy'].includes(
+      ['#top', '#capabilities', '#why-clinicflow', '#proof', '#pricing', '#workflow', '#deploy'].includes(
         window.location.hash,
       )
     ) {
@@ -145,14 +179,14 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               onClick={() => scrollToSection('capabilities')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Queue
+              Capabilities
             </button>
             <button
               type="button"
-              onClick={() => scrollToSection('proof')}
+              onClick={() => scrollToSection('why-clinicflow')}
               className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              Outcomes
+              Why ClinicFlow
             </button>
             <button
               type="button"
@@ -191,7 +225,7 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
             <div className="lg:col-span-6 flex flex-col justify-between py-2">
               <div>
                 <p className="text-xs font-semibold text-teal-700 mb-3 tracking-wide">
-                  Outpatient Queue · Digital Rx · UPI Ledger
+                  Built for Indian OPDs · Zero Hospital-ERP Bloat
                 </p>
                 <h1
                   className="font-display font-bold tracking-[-0.03em] text-slate-900 leading-[1.06] mb-5"
@@ -199,10 +233,10 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 >
                   Run your clinic OPD without waiting-room chaos.
                 </h1>
-                <p className="text-base sm:text-[17px] text-slate-600 leading-[1.65] max-w-[52ch] mb-8">
-                  ClinicFlow unifies live walk-in token queues, reusable OPD exam templates,
-                  print-ready digital prescriptions, WhatsApp patient summaries, and UPI fee
-                  receipts for independent doctors and polyclinics.
+                <p className="text-base sm:text-[17px] text-slate-600 leading-[1.65] max-w-[54ch] mb-8">
+                  ClinicFlow pairs a 4-second walk-in queue and free waiting-room TV board with
+                  custom OPD templates, 1-click Repeat Last Rx, WhatsApp visit summaries, and UPI
+                  collection tracking—built for busy Indian doctors and polyclinics.
                 </p>
 
                 {authError && (
@@ -226,20 +260,20 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                   </button>
                   <button
                     type="button"
-                    onClick={() => scrollToSection('pricing')}
+                    onClick={() => scrollToSection('why-clinicflow')}
                     className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    View Clinic Plans
+                    Compare vs. Legacy ERP
                   </button>
                 </div>
               </div>
 
-              <div className="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500">
-                <span>Google-verified login</span>
+              <div className="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
+                <span>Designed &amp; Developed by ShrikantAI Innovation, Pune</span>
                 <span aria-hidden="true">·</span>
-                <span>Real-time reception &amp; cabin sync</span>
+                <span>Built-in Lobby Display</span>
                 <span aria-hidden="true">·</span>
-                <span>INR (₹) UPI &amp; CSV ledger</span>
+                <span>₹0 SMS Cost via WhatsApp</span>
               </div>
             </div>
 
@@ -261,10 +295,10 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 )}
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6 bg-gradient-to-t from-slate-950/85 via-slate-950/45 to-transparent text-white">
                   <div className="text-xs font-medium text-teal-200 tracking-wide mb-1">
-                    Calm, Paperless Front Desk
+                    Desk-to-Cabin Synchronization
                   </div>
                   <div className="font-display text-base sm:text-lg font-semibold leading-snug tracking-wide">
-                    Check in patients in 4 seconds and keep consultation cabins aligned.
+                    Live waiting-room token TV, 30-second digital Rx, and zero paper slips.
                   </div>
                 </div>
               </div>
@@ -281,41 +315,42 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               <div className="text-xs text-slate-600 mt-1">Up to 25 OPD tokens daily</div>
             </div>
             <div className="p-5">
-              <div className="text-xs text-slate-500 mb-1">Clinic Pro Tier</div>
-              <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-                ₹999 / mo
-              </div>
-              <div className="text-xs text-slate-600 mt-1">Unlimited tokens + CSV + WhatsApp</div>
-            </div>
-            <div className="p-5">
-              <div className="text-xs text-slate-500 mb-1">OPD Check-In</div>
+              <div className="text-xs text-slate-500 mb-1">Lobby Token TV</div>
               <div className="font-mono text-2xl font-semibold text-teal-700 tabular-nums">
-                4 sec
+                ₹0 Extra
               </div>
-              <div className="text-xs text-slate-600 mt-1">Walk-in tokens &amp; slot calendar</div>
+              <div className="text-xs text-slate-600 mt-1">Live waiting-room display built in</div>
             </div>
             <div className="p-5">
-              <div className="text-xs text-slate-500 mb-1">Consult &amp; Rx Speed</div>
+              <div className="text-xs text-slate-500 mb-1">Follow-Up Speed</div>
               <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
-                &lt; 30 sec
+                1-Click Rx
               </div>
-              <div className="text-xs text-slate-600 mt-1">Exam templates, Rx PDF &amp; WhatsApp</div>
+              <div className="text-xs text-slate-600 mt-1">Repeat Last Rx + custom templates</div>
+            </div>
+            <div className="p-5">
+              <div className="text-xs text-slate-500 mb-1">Patient Messaging</div>
+              <div className="font-mono text-2xl font-semibold text-slate-900 tabular-nums">
+                ₹0 / SMS
+              </div>
+              <div className="text-xs text-slate-600 mt-1">Direct WhatsApp Rx &amp; token links</div>
             </div>
           </div>
         </section>
 
-        {/* Capabilities Bento (01-04) */}
+        {/* Capabilities Bento (01-05) */}
         <section id="capabilities" className="max-w-[1200px] mx-auto px-6 py-14 border-t border-slate-200">
           <div className="max-w-2xl mb-10">
             <h2
               className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-slate-900 mb-3"
               style={{ textWrap: 'balance' }}
             >
-              Designed around how an Indian OPD actually runs
+              Built specifically for fast-moving Indian OPDs
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              No bloated hospital ERP menus. Reception checks in patients in four seconds; doctors
-              chart vitals, apply templates, and collect UPI fees in two clicks.
+              Legacy hospital software forces receptionists through 12 screens per patient.
+              ClinicFlow gives you five focused clinical tools that work the way doctors actually
+              practice.
             </p>
           </div>
 
@@ -326,16 +361,17 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                   <div>
                     <div className="flex items-center justify-between gap-4 mb-4">
                       <span className="font-mono text-xs font-medium text-teal-700">
-                        01. Live Token Queue
+                        01. Live Queue &amp; Lobby TV Board
                       </span>
-                      <Users className="w-4 h-4 text-slate-400" />
+                      <Monitor className="w-4 h-4 text-slate-400" />
                     </div>
                     <h3 className="font-display text-xl font-bold tracking-tight text-slate-900 mb-2.5">
-                      Walk-ins, scheduled slots, and teleconsults in one sequence
+                      4-second token check-in with a free waiting-room display
                     </h3>
                     <p className="text-sm text-slate-600 leading-relaxed mb-6">
-                      Assign sequential tokens (#01, #02, #03), filter Waiting vs. In Consult, and
-                      manage morning and evening doctor shifts with zero double-entry.
+                      Issue sequential tokens for walk-ins and booked slots, then launch the
+                      built-in Lobby Display on any clinic TV or tablet so patients see live
+                      Now Consulting and Up Next tokens automatically.
                     </p>
                   </div>
                   <div className="border-t border-slate-100 pt-4 grid grid-cols-3 gap-3 text-xs">
@@ -344,12 +380,12 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                       <div className="text-slate-500">Token check-in</div>
                     </div>
                     <div>
-                      <div className="font-mono font-semibold text-slate-900 tabular-nums">25 / day</div>
-                      <div className="text-slate-500">Starter quota</div>
+                      <div className="font-mono font-semibold text-slate-900 tabular-nums">₹0</div>
+                      <div className="text-slate-500">TV display add-on</div>
                     </div>
                     <div>
                       <div className="font-mono font-semibold text-slate-900 tabular-nums">Live</div>
-                      <div className="text-slate-500">Multi-tab sync</div>
+                      <div className="text-slate-500">Cabin sync</div>
                     </div>
                   </div>
                 </div>
@@ -389,14 +425,14 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               </div>
               <div className="p-6">
                 <div className="font-mono text-xs font-medium text-teal-700 mb-1">
-                  02. 30-Second Digital Rx &amp; Templates
+                  02. Custom OPD Templates &amp; Repeat Last Rx
                 </div>
                 <h3 className="font-display text-lg font-bold tracking-tight text-slate-900 mb-1.5">
-                  Vitals, exam shorthands &amp; Rx PDF in one drawer
+                  30-second consultation charting with 1-click follow-up recall
                 </h3>
                 <p className="text-sm text-slate-600 leading-relaxed">
-                  Apply custom OPD examination templates, record vitals, and print or share clean
-                  digital prescriptions in seconds.
+                  Save your own vitals baselines, chief complaint shorthands, and Rx presets—or
+                  recall a returning patient&rsquo;s previous prescription in one click.
                 </p>
               </div>
             </div>
@@ -404,32 +440,32 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
             <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-7">
               <div className="flex items-center justify-between gap-4 mb-3">
                 <span className="font-mono text-xs font-medium text-teal-700">
-                  03. Instant UPI &amp; Cash Ledger
+                  03. Instant UPI Ledger &amp; Rx Insights
                 </span>
                 <IndianRupee className="w-4 h-4 text-slate-400" />
               </div>
               <h3 className="font-display text-lg font-bold tracking-tight text-slate-900 mb-2">
-                Track daily clinic collections against your OPD target
+                Track daily collections plus top prescribed medicines
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Every completed paid visit generates an immutable receipt split across UPI, Cash,
-                and Card, with one-click CSV export for your CA.
+                Every completed visit records split UPI, Cash, and Card fees with CA-ready CSV
+                export while Rx Insights surfaces your top recurring diagnoses and formulations.
               </p>
             </div>
 
             <div className="lg:col-span-6 bg-white border border-slate-200 rounded-xl p-7">
               <div className="flex items-center justify-between gap-4 mb-3">
                 <span className="font-mono text-xs font-medium text-teal-700">
-                  04. One-Tap WhatsApp Reminders
+                  04. Zero-Cost WhatsApp Rx &amp; Alerts
                 </span>
                 <MessageSquare className="w-4 h-4 text-slate-400" />
               </div>
               <h3 className="font-display text-lg font-bold tracking-tight text-slate-900 mb-2">
-                Zero per-SMS charges using pre-filled WhatsApp links
+                No DLT paperwork or per-SMS charges
               </h3>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Send formatted token numbers, slot confirmations, and digital visit summaries
-                directly through WhatsApp with zero messaging gateway cost.
+                Send token confirmations, slot reminders, and formatted digital Rx visit summaries
+                directly through WhatsApp with zero third-party messaging gateway fees.
               </p>
             </div>
           </div>
@@ -441,13 +477,13 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-teal-800/80">
               <div className="max-w-2xl">
                 <p className="text-xs font-medium text-teal-300 tracking-wide mb-2">
-                  Built for Every Consultation Hour
+                  ShrikantAI Innovation, Pune · Clinical Positioning
                 </p>
                 <h2
                   className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight"
                   style={{ textWrap: 'balance' }}
                 >
-                  One synchronized system from front desk check-in to signed digital prescription.
+                  Built for independent doctors who want speed—not complex hospital software.
                 </h2>
               </div>
               <button
@@ -467,8 +503,8 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                   Front Desk Reception
                 </div>
                 <p className="text-sm text-teal-100/85 leading-relaxed tracking-[0.01em]">
-                  Register walk-ins in seconds, coordinate morning and evening shifts, and keep
-                  waiting patients informed with clear token numbers.
+                  Check in walk-ins in seconds, coordinate morning and evening shifts, and display
+                  live tokens on your waiting-room screen with zero extra hardware.
                 </p>
               </div>
               <div>
@@ -476,19 +512,70 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                   Doctor Consultation Cabin
                 </div>
                 <p className="text-sm text-teal-100/85 leading-relaxed tracking-[0.01em]">
-                  Record vitals quickly, apply reusable specialty exam templates, and generate
-                  clean clinic-branded Rx PDFs in one flow.
+                  Chart vitals fast, repeat a returning patient&rsquo;s previous Rx in one click,
+                  and export clinic-branded digital Rx PDFs instantly.
                 </p>
               </div>
               <div>
                 <div className="font-display text-base font-semibold text-white tracking-wide mb-1.5">
-                  Billing &amp; Rx Insights
+                  Billing &amp; Privacy Control
                 </div>
                 <p className="text-sm text-teal-100/85 leading-relaxed tracking-[0.01em]">
-                  Reconcile daily UPI, cash, and card receipts automatically and review top
-                  prescribed medicines and diagnosis trends.
+                  Keep 100% private ownership of your patient records, reconcile daily UPI and cash
+                  collections, and share visit summaries on WhatsApp free of SMS fees.
                 </p>
               </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Market Positioning Comparison Matrix */}
+        <section id="why-clinicflow" className="max-w-[1200px] mx-auto px-6 py-14 border-t border-slate-200">
+          <div className="max-w-2xl mb-8">
+            <p className="text-xs font-semibold text-teal-700 mb-2 tracking-wide">
+              Market Comparison
+            </p>
+            <h2
+              className="font-display text-2xl sm:text-3xl font-bold tracking-[-0.025em] text-slate-900 mb-3"
+              style={{ textWrap: 'balance' }}
+            >
+              Why modern clinics choose ClinicFlow over legacy software
+            </h2>
+            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              Most clinic tools either charge heavy add-on fees for token TVs and SMS alerts or bury
+              simple OPD work inside bloated hospital modules.
+            </p>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
+                    <th className="py-3.5 px-5">Clinic Need</th>
+                    <th className="py-3.5 px-5">Typical Market Software</th>
+                    <th className="py-3.5 px-5 text-teal-800 bg-teal-50/70">
+                      ClinicFlow (ShrikantAI Innovation)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 text-sm">
+                  {MARKET_COMPARISON.map((row) => (
+                    <tr key={row.dimension} className="hover:bg-slate-50/60">
+                      <td className="py-4 px-5 font-medium text-slate-900 whitespace-nowrap">
+                        {row.dimension}
+                      </td>
+                      <td className="py-4 px-5 text-slate-500">{row.legacy}</td>
+                      <td className="py-4 px-5 font-medium text-teal-900 bg-teal-50/35">
+                        <span className="inline-flex items-start gap-2">
+                          <Check className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                          <span>{row.clinicflow}</span>
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -674,8 +761,8 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed mb-6">
                 Set up your clinic desk in minutes with no dedicated IT staff or local servers.
-                Reception manages the live token queue while doctors chart vitals, apply reusable
-                OPD exam templates, and issue print-ready or WhatsApp prescriptions.
+                Reception manages the live token queue and lobby TV board while doctors chart
+                vitals, recall last visits, and issue print-ready or WhatsApp prescriptions.
               </p>
               <button
                 type="button"
@@ -699,15 +786,15 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                 },
                 {
                   id: 'queue',
-                  title: 'Live Walk-In & Slot Token Queue',
-                  detail: 'Sequential OPD tokens with Waiting, In Consult, and Completed tracking',
+                  title: 'Live Token Queue & Built-In Lobby TV Display',
+                  detail: 'Sequential OPD tokens plus fullscreen waiting-room display at ₹0 extra',
                   metric: '4 sec check-in',
                   area: 'Reception',
                 },
                 {
                   id: 'templates',
-                  title: 'Customizable OPD Exam Templates',
-                  detail: 'One-click vitals baseline, complaint shorthands, and Rx presets',
+                  title: 'OPD Exam Templates & 1-Click Repeat Last Rx',
+                  detail: 'Vitals baseline, complaint shorthands, and instant follow-up Rx recall',
                   metric: '30 sec Rx',
                   area: 'Doctor Cabin',
                 },
@@ -746,8 +833,16 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-[1200px] mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="font-display font-bold text-slate-900">ClinicFlow</div>
-          <div>Outpatient Queue, Digital Rx &amp; Clinic Revenue Platform</div>
+          <div>
+            <span className="font-display font-bold text-slate-900">ClinicFlow</span>
+            <span className="mx-2 text-slate-300" aria-hidden="true">
+              ·
+            </span>
+            <span>Outpatient Queue, Digital Rx &amp; Clinic Revenue Platform</span>
+          </div>
+          <div className="font-medium text-slate-600">
+            Designed &amp; Developed by ShrikantAI Innovation, Pune
+          </div>
         </div>
       </footer>
     </div>
