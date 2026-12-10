@@ -115,6 +115,22 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidVitals(v) {
+      return v is map
+        && v.keys().hasOnly([
+          'bpSystolic', 'bpDiastolic', 'pulseBpm', 'spo2Pct',
+          'tempF', 'weightKg', 'heightCm', 'bmi'
+        ])
+        && (!('bpSystolic' in v) || ((v.bpSystolic is int || v.bpSystolic is float) && v.bpSystolic >= 40 && v.bpSystolic <= 300))
+        && (!('bpDiastolic' in v) || ((v.bpDiastolic is int || v.bpDiastolic is float) && v.bpDiastolic >= 20 && v.bpDiastolic <= 200))
+        && (!('pulseBpm' in v) || ((v.pulseBpm is int || v.pulseBpm is float) && v.pulseBpm >= 25 && v.pulseBpm <= 250))
+        && (!('spo2Pct' in v) || ((v.spo2Pct is int || v.spo2Pct is float) && v.spo2Pct >= 50 && v.spo2Pct <= 100))
+        && (!('tempF' in v) || ((v.tempF is int || v.tempF is float) && v.tempF >= 90 && v.tempF <= 110))
+        && (!('weightKg' in v) || ((v.weightKg is int || v.weightKg is float) && v.weightKg >= 1 && v.weightKg <= 350))
+        && (!('heightCm' in v) || ((v.heightCm is int || v.heightCm is float) && v.heightCm >= 30 && v.heightCm <= 250))
+        && (!('bmi' in v) || ((v.bmi is int || v.bmi is float) && v.bmi >= 5 && v.bmi <= 90));
+    }
+
     function isValidAppointment(data, clinicId) {
       return data.keys().hasAll([
           'ownerId', 'clinicId', 'patientId', 'patientName', 'patientPhone',
@@ -124,7 +140,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'clinicId', 'patientId', 'patientName', 'patientPhone',
           'tokenNumber', 'scheduledDate', 'slotTime', 'visitType', 'chiefComplaint',
-          'status', 'diagnosis', 'prescription', 'feeInr', 'paymentStatus',
+          'status', 'diagnosis', 'prescription', 'vitals', 'feeInr', 'paymentStatus',
           'paymentMethod', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
@@ -144,6 +160,7 @@ service cloud.firestore {
         && data.status in ['waiting', 'in-consult', 'completed', 'cancelled']
         && (!('diagnosis' in data) || (data.diagnosis is string && data.diagnosis.size() <= 500))
         && (!('prescription' in data) || (data.prescription is string && data.prescription.size() <= 1000))
+        && (!('vitals' in data) || isValidVitals(data.vitals))
         && (data.feeInr is int || data.feeInr is float)
         && data.feeInr >= 0 && data.feeInr <= 500000
         && data.paymentStatus in ['pending', 'paid']
@@ -318,7 +335,7 @@ service cloud.firestore {
                 (
                   existing().status in ['waiting', 'in-consult']
                   && incoming().diff(existing()).affectedKeys().hasOnly([
-                    'status', 'diagnosis', 'prescription', 'feeInr',
+                    'status', 'diagnosis', 'prescription', 'vitals', 'feeInr',
                     'paymentStatus', 'paymentMethod', 'updatedAt'
                   ])
                 )
