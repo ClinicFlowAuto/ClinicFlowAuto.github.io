@@ -4,6 +4,14 @@ import type {
   TierSummary,
 } from '../types/clinic';
 
+export function isStaticPagesHost(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.hostname.endsWith('.github.io') ||
+    window.location.protocol === 'file:'
+  );
+}
+
 export const DEFAULT_PLANS: TierSummary[] = [
   {
     id: 'free',
