@@ -80,6 +80,20 @@ export interface InvoiceRecord {
   updatedAt: Timestamp | null;
 }
 
+export interface ExamTemplateRecord {
+  id: string;
+  ownerId: string;
+  clinicId: string;
+  title: string;
+  shorthandTag?: string;
+  complaintText?: string;
+  vitalsSnippet?: string;
+  diagnosisSnippet?: string;
+  rxSnippet?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
 export interface TierSummary {
   id: SubscriptionPlan;
   name: string;
