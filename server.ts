@@ -374,7 +374,7 @@ async function startServer(): Promise<void> {
     const merchantVpa = process.env.CLINICFLOW_MERCHANT_UPI || 'clinicflow@upi';
     const upiParams = new URLSearchParams({
       pa: merchantVpa,
-      pn: 'ClinicFlow SaaS',
+      pn: 'ClinicFlow',
       tr: orderRef,
       tn: `${plan.name} (${cycle})`,
       am: String(totalInr),
