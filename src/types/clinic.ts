@@ -131,6 +131,26 @@ export interface HostingCheckItem {
   cost: string;
 }
 
+export type UpgradeRequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface UpgradeRequestRecord {
+  id: string;
+  ownerId: string;
+  clinicId: string;
+  clinicName: string;
+  ownerEmail: string;
+  orderRef: string;
+  requestedPlan: 'pro' | 'growth';
+  billingCycle: 'monthly' | 'annual';
+  amountInr: number;
+  utrNumber: string;
+  status: UpgradeRequestStatus;
+  reviewedBy?: string;
+  reviewNote?: string;
+  createdAt: Timestamp | null;
+  updatedAt: Timestamp | null;
+}
+
 export interface CheckoutIntentPayload {
   orderRef: string;
   clinicId: string;
@@ -142,5 +162,6 @@ export interface CheckoutIntentPayload {
   gstInr: number;
   totalInr: number;
   upiIntentUrl: string;
+  checkoutToken?: string;
   createdAt: string;
 }
