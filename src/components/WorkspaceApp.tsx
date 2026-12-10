@@ -229,6 +229,9 @@ export function WorkspaceApp({
             <LogOut className="w-3.5 h-3.5" />
             Sign Out
           </button>
+          <div className="text-[11px] text-slate-400 leading-tight pt-1">
+            By ShrikantAI Innovation, Pune
+          </div>
         </div>
       </aside>
 
