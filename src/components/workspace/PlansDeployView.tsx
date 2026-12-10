@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import QRCode from 'qrcode';
 import {
   CalendarClock,
   Check,
@@ -17,6 +16,7 @@ import {
   updateClinicPlan,
   updateClinicSettings,
 } from '../../lib/clinicService';
+import { generateQrDataUrl } from '../../lib/qrSvg';
 import {
   WEEKDAYS_ORDER,
   formatShiftTimingsLine,
@@ -110,28 +110,15 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
   }, []);
 
   useEffect(() => {
-    let active = true;
     if (!checkout?.upiIntentUrl) {
       setUpiQrDataUrl('');
       return;
     }
-    QRCode.toDataURL(checkout.upiIntentUrl, {
-      width: 220,
-      margin: 1,
-      color: {
-        dark: '#0F172A',
-        light: '#FFFFFF',
-      },
-    })
-      .then((url) => {
-        if (active) setUpiQrDataUrl(url);
-      })
-      .catch(() => {
-        if (active) setUpiQrDataUrl('');
-      });
-    return () => {
-      active = false;
-    };
+    try {
+      setUpiQrDataUrl(generateQrDataUrl(checkout.upiIntentUrl));
+    } catch {
+      setUpiQrDataUrl('');
+    }
   }, [checkout?.upiIntentUrl]);
 
   const handleRequestCheckout = async (planId: 'pro' | 'growth') => {
