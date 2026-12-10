@@ -89,6 +89,15 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
   const [docImgFailed, setDocImgFailed] = useState(false);
 
   useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      ['#top', '#capabilities', '#proof', '#pricing', '#workflow', '#deploy'].includes(
+        window.location.hash,
+      )
+    ) {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+
     if (isStaticPagesHost()) {
       return;
     }
@@ -105,43 +114,59 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
       });
   }, []);
 
+  const scrollToSection = (sectionId: string) => {
+    if (sectionId === 'top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900">
       {/* Top Bar Contract: strictly 3 zones separated by gap-8 */}
       <header className="sticky top-0 z-30 bg-[#F8FAFC]/95 backdrop-blur-sm border-b border-slate-200">
         <div className="max-w-[1200px] mx-auto px-6 h-16 flex items-center justify-between gap-8">
-          <a
-            href="#top"
-            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+          <button
+            type="button"
+            onClick={() => scrollToSection('top')}
+            className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
           >
             ClinicFlow
-          </a>
+          </button>
 
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
-            <a
-              href="#capabilities"
-              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            <button
+              type="button"
+              onClick={() => scrollToSection('capabilities')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Queue
-            </a>
-            <a
-              href="#proof"
-              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('proof')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Billing
-            </a>
-            <a
-              href="#pricing"
-              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('pricing')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Pricing
-            </a>
-            <a
-              href="#workflow"
-              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0"
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('workflow')}
+              className="hover:text-slate-900 hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               Workflow
-            </a>
+            </button>
           </nav>
 
           <div className="shrink-0">
@@ -198,12 +223,13 @@ export function LandingView({ onSignIn, signingIn, authError }: LandingViewProps
                     {signingIn ? 'Signing in...' : 'Start with Google'}
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                  <a
-                    href="#pricing"
-                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('pricing')}
+                    className="inline-flex items-center gap-2 px-5 py-3 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:border-slate-300 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     View Starter &amp; Pro Plans
-                  </a>
+                  </button>
                 </div>
               </div>
 
