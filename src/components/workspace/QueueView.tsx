@@ -9,8 +9,10 @@ import {
   Download,
   ExternalLink,
   FileText,
+  History,
   IndianRupee,
   MessageSquare,
+  Monitor,
   Plus,
   Search,
   Stethoscope,
@@ -83,6 +85,7 @@ export function QueueView({
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [slotsModalOpen, setSlotsModalOpen] = useState(false);
   const [templatesModalOpen, setTemplatesModalOpen] = useState(false);
+  const [lobbyDisplayOpen, setLobbyDisplayOpen] = useState(false);
   const [activeAppt, setActiveAppt] = useState<AppointmentRecord | null>(null);
   const [waPreview, setWaPreview] = useState<{
     title: string;
@@ -194,6 +197,43 @@ export function QueueView({
     return all.find((s) => !s.booked)?.label || 'Walk-in';
   }, [dailyAvailability]);
 
+  const lobbyTokens = useMemo(() => {
+    const inConsult = dateAppointments
+      .filter((a) => a.status === 'in-consult')
+      .sort((a, b) => a.tokenNumber - b.tokenNumber);
+    const waiting = dateAppointments
+      .filter((a) => a.status === 'waiting')
+      .sort((a, b) => a.tokenNumber - b.tokenNumber);
+    return { inConsult, waiting };
+  }, [dateAppointments]);
+
+  const previousVisit = useMemo(() => {
+    if (!activeAppt) return null;
+    return (
+      appointments
+        .filter(
+          (a) =>
+            a.id !== activeAppt.id &&
+            a.status === 'completed' &&
+            (a.patientId === activeAppt.patientId ||
+              (Boolean(activeAppt.patientPhone) && a.patientPhone === activeAppt.patientPhone)),
+        )
+        .sort((a, b) => b.scheduledDate.localeCompare(a.scheduledDate))[0] || null
+    );
+  }, [activeAppt, appointments]);
+
+  const handleRepeatLastRx = () => {
+    if (!previousVisit) return;
+    if (previousVisit.diagnosis) {
+      setDiagnosis((prev) => mergeClinicalNote(prev, previousVisit.diagnosis || '').slice(0, 500));
+    }
+    if (previousVisit.prescription) {
+      setPrescription((prev) =>
+        mergeClinicalNote(prev, previousVisit.prescription || '').slice(0, 1000),
+      );
+    }
+  };
+
   const openCheckInModal = (preferredSlot?: string) => {
     setActionError(null);
     setPatientMode(patients.length > 0 ? 'existing' : 'new');
@@ -206,7 +246,7 @@ export function QueueView({
   const handleCheckIn = async (e: FormEvent) => {
     e.preventDefault();
     if (freeLimitReached) {
-      setActionError('Starter Free allows 25 daily tokens. Upgrade to Clinic Pro for unlimited queue.');
+      setActionError('Starter plan allows 25 daily tokens. Upgrade to Clinic Pro for unlimited queue.');
       return;
     }
     setActionError(null);
@@ -524,6 +564,14 @@ export function QueueView({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
+            onClick={() => setLobbyDisplayOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
+          >
+            <Monitor className="w-3.5 h-3.5 text-teal-700" />
+            Lobby Display
+          </button>
+          <button
+            type="button"
             onClick={() => setTemplatesModalOpen(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
           >
@@ -552,7 +600,7 @@ export function QueueView({
           <div className="flex items-start gap-2.5 text-sm text-amber-900">
             <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <span>
-              Starter Free daily cap reached (25 tokens on {selectedDate}). Upgrade to Clinic Pro
+              Starter plan daily cap reached (25 tokens on {selectedDate}). Upgrade to Clinic Pro
               for unlimited daily tokens.
             </span>
           </div>
@@ -1107,6 +1155,27 @@ export function QueueView({
               </div>
 
               <form id="consult-form" onSubmit={(e) => void handleSaveConsultation(e, 'completed')} className="space-y-4">
+                {previousVisit && !(activeAppt.status === 'completed' && activeAppt.paymentStatus === 'paid') && (
+                  <div className="p-3 bg-teal-50/70 border border-teal-200 rounded-xl flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-teal-800">
+                        <History className="w-3.5 h-3.5 shrink-0" />
+                        <span>Follow-Up Recall · {previousVisit.scheduledDate}</span>
+                      </div>
+                      <p className="text-xs text-slate-700 truncate mt-0.5">
+                        {previousVisit.diagnosis || previousVisit.chiefComplaint || 'Previous OPD consultation'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleRepeatLastRx}
+                      className="px-2.5 py-1.5 text-xs font-semibold text-teal-900 bg-white hover:bg-teal-100 border border-teal-200 rounded-lg whitespace-nowrap shrink-0"
+                    >
+                      Repeat Last Rx
+                    </button>
+                  </div>
+                )}
+
                 {!(activeAppt.status === 'completed' && activeAppt.paymentStatus === 'paid') && (
                   <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
                     <div className="flex items-center justify-between gap-2">
@@ -1544,6 +1613,115 @@ export function QueueView({
               : undefined
           }
         />
+      )}
+
+      {/* Waiting-Room Token Display Board */}
+      {lobbyDisplayOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950 text-white flex flex-col justify-between p-6 sm:p-10 overflow-y-auto">
+          <div className="max-w-[1200px] w-full mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+            <div>
+              <div className="text-xs font-medium text-teal-300 tracking-wide">
+                {clinic.specialty} · {clinic.city}
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">
+                {clinic.name} — OPD Token Display
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">
+                {schedule.doctorName} · {shiftTimingsLine}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLobbyDisplayOpen(false)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-slate-900 bg-white hover:bg-slate-100 rounded-lg self-start sm:self-auto whitespace-nowrap shrink-0"
+            >
+              <X className="w-4 h-4" />
+              Exit Lobby Display
+            </button>
+          </div>
+
+          <div className="max-w-[1200px] w-full mx-auto my-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+            <div className="lg:col-span-6 bg-teal-950 border border-teal-800 rounded-xl p-8 flex flex-col justify-between">
+              <div className="text-xs font-semibold text-teal-300 tracking-wide">
+                NOW IN CONSULTATION CABIN
+              </div>
+              {lobbyTokens.inConsult.length > 0 ? (
+                <div className="my-6 space-y-4">
+                  {lobbyTokens.inConsult.map((appt) => (
+                    <div
+                      key={appt.id}
+                      className="flex items-baseline justify-between gap-4 border-b border-teal-800/70 pb-4 last:border-b-0 last:pb-0"
+                    >
+                      <div className="font-mono text-5xl sm:text-6xl font-bold text-white tabular-nums">
+                        #{String(appt.tokenNumber).padStart(2, '0')}
+                      </div>
+                      <div className="text-right">
+                        <div className="font-display text-xl sm:text-2xl font-semibold text-white">
+                          {appt.patientName.split(' ')[0]}
+                        </div>
+                        <div className="text-xs font-mono text-teal-300 mt-0.5">{appt.slotTime}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="my-8">
+                  <div className="font-display text-3xl font-bold text-white">Ready for Next Token</div>
+                  <p className="text-sm text-teal-200/80 mt-2">
+                    Waiting patients will be called shortly.
+                  </p>
+                </div>
+              )}
+              <div className="text-xs text-teal-200/80 pt-4 border-t border-teal-800/70">
+                Please keep your consultation fee / UPI ready at the desk.
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-xl p-8 flex flex-col justify-between">
+              <div>
+                <div className="text-xs font-semibold text-slate-400 tracking-wide mb-5">
+                  UP NEXT IN WAITING ROOM ({lobbyTokens.waiting.length})
+                </div>
+                {lobbyTokens.waiting.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {lobbyTokens.waiting.slice(0, 6).map((appt) => (
+                      <div
+                        key={appt.id}
+                        className="p-4 bg-slate-950/70 border border-slate-800 rounded-lg flex items-center justify-between gap-3"
+                      >
+                        <span className="font-mono text-2xl font-bold text-amber-300 tabular-nums">
+                          #{String(appt.tokenNumber).padStart(2, '0')}
+                        </span>
+                        <div className="text-right min-w-0">
+                          <div className="text-sm font-medium text-white truncate">
+                            {appt.patientName.split(' ')[0]}
+                          </div>
+                          <div className="text-[11px] font-mono text-slate-400">
+                            {appt.slotTime}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400 py-8">
+                    No patients currently waiting in queue for {selectedDate}.
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 font-mono tabular-nums">
+                <span>Completed Today: {counts.completed}</span>
+                <span>Date: {selectedDate}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-[1200px] w-full mx-auto pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+            <span>ClinicFlow Waiting-Room Token Board</span>
+            <span>Designed &amp; Developed by ShrikantAI Innovation, Pune</span>
+          </div>
+        </div>
       )}
     </div>
   );
