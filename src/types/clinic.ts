@@ -43,6 +43,17 @@ export interface PatientRecord {
   updatedAt: Timestamp | null;
 }
 
+export interface VitalSignsRecord {
+  bpSystolic?: number;
+  bpDiastolic?: number;
+  pulseBpm?: number;
+  spo2Pct?: number;
+  tempF?: number;
+  weightKg?: number;
+  heightCm?: number;
+  bmi?: number;
+}
+
 export interface AppointmentRecord {
   id: string;
   ownerId: string;
@@ -58,6 +69,7 @@ export interface AppointmentRecord {
   status: QueueStage;
   diagnosis?: string;
   prescription?: string;
+  vitals?: VitalSignsRecord;
   feeInr: number;
   paymentStatus: PaymentState;
   paymentMethod: PaymentChannel;
