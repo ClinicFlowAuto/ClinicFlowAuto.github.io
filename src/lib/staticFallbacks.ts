@@ -66,7 +66,7 @@ export const DEFAULT_PLANS: TierSummary[] = [
       'Everything in Clinic Pro, unlimited doctors',
       'Multi-room OPD queue coordination',
       'Custom clinic UPI QR & branded receipts',
-      'Priority WhatsApp & Razorpay webhook ready',
+      'Priority WhatsApp & UPI billing support',
     ],
     limits: {
       whatsappReminders: 'Unlimited + follow-up templates',

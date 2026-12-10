@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDocs,
   limit,
@@ -10,6 +11,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
+import { STARTER_EXAM_TEMPLATES, type ExamTemplateDraft } from './examTemplates';
 import {
   BLUEPRINT_LIMITS,
   OperationType,
@@ -556,5 +558,99 @@ export async function markInvoiceRefunded(clinicId: string, invoiceId: string): 
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function createExamTemplate(
+  uid: string,
+  clinicId: string,
+  input: ExamTemplateDraft,
+): Promise<string> {
+  const templateId = makeSafeId('tpl');
+  const path = `clinics/${clinicId}/examTemplates/${templateId}`;
+  const title = cleanStr(input.title, BLUEPRINT_LIMITS.TEMPLATE_TITLE_MAX);
+  if (title.length < 2) {
+    throw new Error('Template title must be at least 2 characters.');
+  }
+
+  try {
+    await setDoc(doc(db, 'clinics', clinicId, 'examTemplates', templateId), {
+      ownerId: uid,
+      clinicId,
+      title,
+      shorthandTag: cleanStr(input.shorthandTag, BLUEPRINT_LIMITS.TEMPLATE_TAG_MAX),
+      complaintText: cleanStr(input.complaintText, BLUEPRINT_LIMITS.COMPLAINT_MAX),
+      vitalsSnippet: cleanStr(input.vitalsSnippet, BLUEPRINT_LIMITS.VITALS_MAX),
+      diagnosisSnippet: cleanStr(input.diagnosisSnippet, BLUEPRINT_LIMITS.DIAGNOSIS_MAX),
+      rxSnippet: cleanStr(input.rxSnippet, BLUEPRINT_LIMITS.PRESCRIPTION_MAX),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return templateId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function updateExamTemplate(
+  clinicId: string,
+  templateId: string,
+  input: ExamTemplateDraft,
+): Promise<void> {
+  const path = `clinics/${clinicId}/examTemplates/${templateId}`;
+  const title = cleanStr(input.title, BLUEPRINT_LIMITS.TEMPLATE_TITLE_MAX);
+  if (title.length < 2) {
+    throw new Error('Template title must be at least 2 characters.');
+  }
+
+  try {
+    await updateDoc(doc(db, 'clinics', clinicId, 'examTemplates', templateId), {
+      title,
+      shorthandTag: cleanStr(input.shorthandTag, BLUEPRINT_LIMITS.TEMPLATE_TAG_MAX),
+      complaintText: cleanStr(input.complaintText, BLUEPRINT_LIMITS.COMPLAINT_MAX),
+      vitalsSnippet: cleanStr(input.vitalsSnippet, BLUEPRINT_LIMITS.VITALS_MAX),
+      diagnosisSnippet: cleanStr(input.diagnosisSnippet, BLUEPRINT_LIMITS.DIAGNOSIS_MAX),
+      rxSnippet: cleanStr(input.rxSnippet, BLUEPRINT_LIMITS.PRESCRIPTION_MAX),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteExamTemplate(clinicId: string, templateId: string): Promise<void> {
+  const path = `clinics/${clinicId}/examTemplates/${templateId}`;
+  try {
+    await deleteDoc(doc(db, 'clinics', clinicId, 'examTemplates', templateId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function seedStarterExamTemplates(
+  uid: string,
+  clinicId: string,
+): Promise<void> {
+  const path = `clinics/${clinicId}/examTemplates`;
+  try {
+    const batch = writeBatch(db);
+    for (const tpl of STARTER_EXAM_TEMPLATES) {
+      const tplId = makeSafeId('tpl');
+      batch.set(doc(db, 'clinics', clinicId, 'examTemplates', tplId), {
+        ownerId: uid,
+        clinicId,
+        title: cleanStr(tpl.title, BLUEPRINT_LIMITS.TEMPLATE_TITLE_MAX),
+        shorthandTag: cleanStr(tpl.shorthandTag, BLUEPRINT_LIMITS.TEMPLATE_TAG_MAX),
+        complaintText: cleanStr(tpl.complaintText, BLUEPRINT_LIMITS.COMPLAINT_MAX),
+        vitalsSnippet: cleanStr(tpl.vitalsSnippet, BLUEPRINT_LIMITS.VITALS_MAX),
+        diagnosisSnippet: cleanStr(tpl.diagnosisSnippet, BLUEPRINT_LIMITS.DIAGNOSIS_MAX),
+        rxSnippet: cleanStr(tpl.rxSnippet, BLUEPRINT_LIMITS.PRESCRIPTION_MAX),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
   }
 }
