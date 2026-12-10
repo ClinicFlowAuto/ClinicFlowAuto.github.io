@@ -27,7 +27,7 @@ import type {
   PaymentChannel,
   PaymentState,
   QueueStage,
-  SubscriptionPlan,
+  UpgradeRequestRecord,
   VisitCategory,
   VitalSignsRecord,
   WeekdayCode,
@@ -407,13 +407,87 @@ export async function updateClinicSettings(
   }
 }
 
-export async function updateClinicPlan(clinicId: string, plan: SubscriptionPlan): Promise<void> {
-  const path = `clinics/${clinicId}`;
+const EXPECTED_UPGRADE_AMOUNTS: Record<'pro' | 'growth', Record<'monthly' | 'annual', number>> = {
+  pro: { monthly: 1179, annual: 11314 },
+  growth: { monthly: 2949, annual: 28306 },
+};
+
+export async function submitUpgradeRequest(
+  uid: string,
+  ownerEmail: string,
+  input: {
+    clinicId: string;
+    clinicName: string;
+    orderRef: string;
+    requestedPlan: 'pro' | 'growth';
+    billingCycle: 'monthly' | 'annual';
+    amountInr: number;
+    utrNumber: string;
+  },
+): Promise<string> {
+  const cleanUtr = input.utrNumber.trim();
+  if (!/^[a-zA-Z0-9_-]{8,32}$/.test(cleanUtr)) {
+    throw new Error(
+      'Enter a valid 8–32 character UPI Transaction / UTR Reference ID (letters, numbers, - or _).',
+    );
+  }
+  const cleanOrderRef = input.orderRef.trim();
+  if (!/^CF-(PRO|GROWTH)-[A-Z0-9]{6,16}$/.test(cleanOrderRef)) {
+    throw new Error('Invalid order reference. Generate a fresh UPI checkout intent first.');
+  }
+  const expectedAmount = EXPECTED_UPGRADE_AMOUNTS[input.requestedPlan][input.billingCycle];
+  if (Math.round(input.amountInr) !== expectedAmount) {
+    throw new Error('Plan amount mismatch. Refresh the checkout intent and try again.');
+  }
+
+  const requestId = makeSafeId('upg');
+  const path = `upgradeRequests/${requestId}`;
   try {
-    await updateDoc(doc(db, 'clinics', clinicId), {
-      plan,
+    await setDoc(doc(db, 'upgradeRequests', requestId), {
+      ownerId: uid,
+      clinicId: input.clinicId,
+      clinicName: cleanStr(input.clinicName, BLUEPRINT_LIMITS.CLINIC_NAME_MAX),
+      ownerEmail: cleanStr(ownerEmail || 'verified-owner@clinicflow', 120),
+      orderRef: cleanOrderRef,
+      requestedPlan: input.requestedPlan,
+      billingCycle: input.billingCycle,
+      amountInr: expectedAmount,
+      utrNumber: cleanUtr,
+      status: 'pending',
+      createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    return requestId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function reviewUpgradeRequest(
+  adminEmail: string,
+  request: UpgradeRequestRecord,
+  decision: 'approved' | 'rejected',
+  reviewNote?: string,
+): Promise<void> {
+  const path = `upgradeRequests/${request.id}`;
+  const cleanNote = cleanStr(reviewNote || '', 200);
+  const cleanReviewer = cleanStr(adminEmail || 'admin@clinicflow', 120);
+
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'upgradeRequests', request.id), {
+      status: decision,
+      reviewedBy: cleanReviewer,
+      ...(cleanNote ? { reviewNote: cleanNote } : {}),
+      updatedAt: serverTimestamp(),
+    });
+    if (decision === 'approved') {
+      batch.update(doc(db, 'clinics', request.clinicId), {
+        plan: request.requestedPlan,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, path);
   }
