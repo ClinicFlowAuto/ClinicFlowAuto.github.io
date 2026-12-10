@@ -263,10 +263,69 @@ function sanitizeMultilineText(input: unknown, maxLen: number): string {
     .slice(0, maxLen);
 }
 
+const BILLING_SIGNING_SECRET =
+  process.env.CLINICFLOW_BILLING_SECRET || crypto.randomBytes(32).toString('hex');
+
+interface CheckoutTokenClaims {
+  orderRef: string;
+  clinicId: string;
+  ownerUid: string;
+  planId: 'pro' | 'growth';
+  billingCycle: 'monthly' | 'annual';
+  totalInr: number;
+  exp: number;
+}
+
+function signCheckoutToken(claims: CheckoutTokenClaims): string {
+  const payloadB64 = Buffer.from(JSON.stringify(claims), 'utf-8').toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', BILLING_SIGNING_SECRET)
+    .update(payloadB64)
+    .digest('base64url');
+  return `${payloadB64}.${sig}`;
+}
+
+function verifyCheckoutToken(token: string): CheckoutTokenClaims {
+  const parts = token.split('.');
+  if (parts.length !== 2) {
+    throw new Error('Malformed checkout token');
+  }
+  const [payloadB64, sigB64] = parts;
+  const expectedSig = crypto
+    .createHmac('sha256', BILLING_SIGNING_SECRET)
+    .update(payloadB64)
+    .digest('base64url');
+
+  const sigBuf = Buffer.from(sigB64, 'utf-8');
+  const expectedBuf = Buffer.from(expectedSig, 'utf-8');
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+    throw new Error('Invalid checkout token signature');
+  }
+
+  const claims = JSON.parse(
+    Buffer.from(payloadB64, 'base64url').toString('utf-8'),
+  ) as CheckoutTokenClaims;
+  if (!claims.exp || claims.exp <= Math.floor(Date.now() / 1000)) {
+    throw new Error('Checkout session expired — generate a new payment intent');
+  }
+  return claims;
+}
+
+interface RawBodyRequest extends Request {
+  rawBody?: Buffer;
+}
+
 async function startServer(): Promise<void> {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '64kb' }));
+  app.use(
+    express.json({
+      limit: '64kb',
+      verify: (req, _res, buf) => {
+        (req as RawBodyRequest).rawBody = buf;
+      },
+    }),
+  );
 
   // Public Health Endpoint
   app.get('/api/health', (_req: Request, res: Response) => {
@@ -381,6 +440,16 @@ async function startServer(): Promise<void> {
       cu: 'INR',
     });
 
+    const checkoutToken = signCheckoutToken({
+      orderRef,
+      clinicId,
+      ownerUid: req.user!.uid,
+      planId,
+      billingCycle: cycle,
+      totalInr,
+      exp: Math.floor(Date.now() / 1000) + 3600,
+    });
+
     res.json({
       orderRef,
       clinicId,
@@ -392,7 +461,120 @@ async function startServer(): Promise<void> {
       gstInr,
       totalInr,
       upiIntentUrl: `upi://pay?${upiParams.toString()}`,
+      checkoutToken,
       createdAt: new Date().toISOString(),
+    });
+  });
+
+  // Authenticated: Verify Checkout Token & Payment Proof (UTR or Gateway Signature)
+  app.post('/api/billing/verify-payment', requireAuth, (req: AuthedRequest, res: Response) => {
+    const body = req.body as Record<string, unknown>;
+    const checkoutToken = typeof body.checkoutToken === 'string' ? body.checkoutToken.trim() : '';
+    const clinicId = typeof body.clinicId === 'string' ? body.clinicId.trim() : '';
+    const utrNumber = typeof body.utrNumber === 'string' ? body.utrNumber.trim() : '';
+    const razorpayOrderId = typeof body.razorpayOrderId === 'string' ? body.razorpayOrderId.trim() : '';
+    const razorpayPaymentId =
+      typeof body.razorpayPaymentId === 'string' ? body.razorpayPaymentId.trim() : '';
+    const razorpaySignature =
+      typeof body.razorpaySignature === 'string' ? body.razorpaySignature.trim() : '';
+
+    if (!checkoutToken) {
+      res.status(400).json({ error: 'Signed checkoutToken is required' });
+      return;
+    }
+
+    let claims: CheckoutTokenClaims;
+    try {
+      claims = verifyCheckoutToken(checkoutToken);
+    } catch (err) {
+      res.status(403).json({ error: err instanceof Error ? err.message : 'Invalid checkout token' });
+      return;
+    }
+
+    if (claims.ownerUid !== req.user!.uid || claims.clinicId !== clinicId) {
+      res.status(403).json({ error: 'Checkout token does not match authenticated clinic owner' });
+      return;
+    }
+
+    // Optional Razorpay cryptographic signature verification if gateway credentials are configured
+    if (razorpayOrderId && razorpayPaymentId && razorpaySignature) {
+      const rzpSecret = process.env.RAZORPAY_KEY_SECRET;
+      if (!rzpSecret) {
+        res.status(503).json({ error: 'Payment gateway secret is not configured on server' });
+        return;
+      }
+      const expectedHex = crypto
+        .createHmac('sha256', rzpSecret)
+        .update(`${razorpayOrderId}|${razorpayPaymentId}`)
+        .digest('hex');
+      const sigBuf = Buffer.from(razorpaySignature, 'utf-8');
+      const expBuf = Buffer.from(expectedHex, 'utf-8');
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        res.status(401).json({ error: 'Invalid payment gateway signature' });
+        return;
+      }
+      res.json({
+        verified: true,
+        mode: 'gateway_signature',
+        orderRef: claims.orderRef,
+        planId: claims.planId,
+        billingCycle: claims.billingCycle,
+        totalInr: claims.totalInr,
+        utrNumber: razorpayPaymentId,
+      });
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_-]{8,32}$/.test(utrNumber)) {
+      res.status(400).json({ error: 'Valid 8-32 character UPI UTR / transaction reference is required' });
+      return;
+    }
+
+    res.json({
+      verified: false,
+      mode: 'pending_admin_verification',
+      orderRef: claims.orderRef,
+      planId: claims.planId,
+      billingCycle: claims.billingCycle,
+      totalInr: claims.totalInr,
+      utrNumber,
+    });
+  });
+
+  // Payment Gateway Webhook: Cryptographic Signature Verification (Razorpay)
+  app.post('/api/webhooks/razorpay', (req: RawBodyRequest, res: Response) => {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      res.status(503).json({ error: 'Webhook verification secret not configured' });
+      return;
+    }
+
+    const signatureHeader = req.headers['x-razorpay-signature'];
+    const signature = typeof signatureHeader === 'string' ? signatureHeader.trim() : '';
+    const rawBody = req.rawBody;
+
+    if (!signature || !rawBody) {
+      res.status(401).json({ error: 'Missing webhook signature or payload' });
+      return;
+    }
+
+    const expectedHex = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(rawBody)
+      .digest('hex');
+
+    const sigBuf = Buffer.from(signature, 'utf-8');
+    const expBuf = Buffer.from(expectedHex, 'utf-8');
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      res.status(401).json({ error: 'Invalid webhook signature' });
+      return;
+    }
+
+    const event = req.body as { event?: string; payload?: { payment?: { entity?: { id?: string } } } };
+    res.json({
+      received: true,
+      event: typeof event?.event === 'string' ? event.event : 'unknown',
+      paymentId: event?.payload?.payment?.entity?.id || null,
     });
   });
 
