@@ -176,7 +176,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId', 'clinicId', 'appointmentId', 'invoiceNumber', 'patientName',
-          'amountInr', 'paymentMethod', 'status', 'issuedDate', 'createdAt', 'updatedAt'
+          'amountInr', 'paymentMethod', 'status', 'refundReason', 'issuedDate', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.ownerId)
         && data.ownerId == request.auth.uid
@@ -189,6 +189,7 @@ service cloud.firestore {
         && data.amountInr >= 0 && data.amountInr <= 500000
         && data.paymentMethod in ['upi', 'cash', 'card', 'free']
         && data.status in ['paid', 'refunded']
+        && (!('refundReason' in data) || (data.refundReason is string && data.refundReason.size() >= 3 && data.refundReason.size() <= 200))
         && data.issuedDate is string && data.issuedDate.size() == 10
         && data.issuedDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && data.createdAt is timestamp
@@ -400,7 +401,11 @@ service cloud.firestore {
             || (
               existing().status == 'paid'
               && incoming().status == 'refunded'
-              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && 'refundReason' in incoming()
+              && incoming().refundReason is string
+              && incoming().refundReason.size() >= 3
+              && incoming().refundReason.size() <= 200
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'refundReason', 'updatedAt'])
             )
           )
           && isClinicOwner(clinicId);
