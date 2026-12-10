@@ -39,6 +39,7 @@ jobs:
       - name: Build static production bundle
         env:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          VITE_STATIC_ONLY: 'true'
         run: npm run build
 
       - name: Upload Pages artifact
