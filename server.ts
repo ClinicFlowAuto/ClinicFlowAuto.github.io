@@ -187,10 +187,10 @@ interface PlanDefinition {
 const PLANS: PlanDefinition[] = [
   {
     id: 'free',
-    name: 'Starter Free',
+    name: 'Starter',
     audience: 'For solo practitioners getting started',
-    monthlyPriceInr: 0,
-    annualMonthlyPriceInr: 0,
+    monthlyPriceInr: 299,
+    annualMonthlyPriceInr: 239,
     dailyQueueLimit: 25,
     staffSeats: 1,
     features: [
