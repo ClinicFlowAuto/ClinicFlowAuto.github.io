@@ -316,6 +316,11 @@
           "type": "string",
           "enum": ["paid", "refunded"]
         },
+        "refundReason": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
         "issuedDate": {
           "type": "string",
           "minLength": 10,
