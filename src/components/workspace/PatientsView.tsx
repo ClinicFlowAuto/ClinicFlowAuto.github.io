@@ -75,7 +75,7 @@ export function PatientsView({ uid, clinic, patients, appointments }: PatientsVi
             Patient Directory ({patients.length})
           </h2>
           <p className="text-xs text-slate-500">
-            Isolated per clinic workspace under strict Firestore owner rules.
+            Private to your clinic workspace with secure patient records.
           </p>
         </div>
 

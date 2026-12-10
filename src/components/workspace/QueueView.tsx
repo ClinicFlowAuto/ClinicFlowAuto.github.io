@@ -3,6 +3,7 @@ import {
   AlertCircle,
   CalendarClock,
   CheckCircle2,
+  ClipboardList,
   Clock,
   Copy,
   Download,
@@ -23,6 +24,16 @@ import {
   getTodayIsoDate,
   updateAppointmentConsultation,
 } from '../../lib/clinicService';
+import {
+  BUILTIN_COMPLAINT_SHORTHANDS,
+  EMPTY_VITALS_DRAFT,
+  NORMAL_BASELINE_VITALS,
+  formatVitalsLine,
+  getEffectiveExamTemplates,
+  mergeClinicalNote,
+  type ExamTemplateDraft,
+  type VitalsDraft,
+} from '../../lib/examTemplates';
 import { downloadPrescriptionPdf } from '../../lib/prescriptionPdf';
 import {
   formatShiftTimingsLine,
@@ -37,6 +48,7 @@ import {
 import type {
   AppointmentRecord,
   ClinicRecord,
+  ExamTemplateRecord,
   PatientGender,
   PatientRecord,
   PaymentChannel,
@@ -44,12 +56,14 @@ import type {
   QueueStage,
   VisitCategory,
 } from '../../types/clinic';
+import { ExamTemplatesModal } from './ExamTemplatesModal';
 
 interface QueueViewProps {
   uid: string;
   clinic: ClinicRecord;
   patients: PatientRecord[];
   appointments: AppointmentRecord[];
+  examTemplates: ExamTemplateRecord[];
   onNavigatePlans: () => void;
 }
 
@@ -60,6 +74,7 @@ export function QueueView({
   clinic,
   patients,
   appointments,
+  examTemplates,
   onNavigatePlans,
 }: QueueViewProps) {
   const [filter, setFilter] = useState<StatusFilter>('all');
@@ -67,6 +82,7 @@ export function QueueView({
   const [selectedDate, setSelectedDate] = useState(getTodayIsoDate());
   const [checkInOpen, setCheckInOpen] = useState(false);
   const [slotsModalOpen, setSlotsModalOpen] = useState(false);
+  const [templatesModalOpen, setTemplatesModalOpen] = useState(false);
   const [activeAppt, setActiveAppt] = useState<AppointmentRecord | null>(null);
   const [waPreview, setWaPreview] = useState<{
     title: string;
@@ -95,10 +111,39 @@ export function QueueView({
   // Consult drawer state
   const [diagnosis, setDiagnosis] = useState('');
   const [prescription, setPrescription] = useState('');
+  const [vitalsDraft, setVitalsDraft] = useState<VitalsDraft>(EMPTY_VITALS_DRAFT);
   const [consultFee, setConsultFee] = useState('');
   const [payStatus, setPayStatus] = useState<PaymentState>('paid');
   const [payChannel, setPayChannel] = useState<PaymentChannel>('upi');
   const [savingConsult, setSavingConsult] = useState(false);
+
+  const effectiveTemplates = useMemo(
+    () => getEffectiveExamTemplates(examTemplates),
+    [examTemplates],
+  );
+
+  const complaintShorthands = useMemo(() => {
+    const items: Array<{ id: string; label: string; text: string }> = [];
+    const seen = new Set<string>();
+    for (const tpl of effectiveTemplates) {
+      if (tpl.complaintText.trim()) {
+        const label = tpl.shorthandTag.trim() || tpl.title.slice(0, 18);
+        const key = tpl.complaintText.trim().toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          items.push({ id: tpl.id, label, text: tpl.complaintText.trim() });
+        }
+      }
+    }
+    for (const builtin of BUILTIN_COMPLAINT_SHORTHANDS) {
+      const key = builtin.text.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        items.push({ id: `builtin_${builtin.label}`, label: builtin.label, text: builtin.text });
+      }
+    }
+    return items.slice(0, 10);
+  }, [effectiveTemplates]);
 
   const dateAppointments = useMemo(() => {
     return appointments
@@ -215,10 +260,32 @@ export function QueueView({
     setActiveAppt(appt);
     setDiagnosis(appt.diagnosis || '');
     setPrescription(appt.prescription || '');
+    setVitalsDraft(EMPTY_VITALS_DRAFT);
     setConsultFee(String(appt.feeInr));
     setPayStatus(appt.paymentStatus === 'paid' ? 'paid' : 'paid');
     setPayChannel(appt.paymentMethod || 'upi');
     setActionError(null);
+  };
+
+  const applyTemplateToConsult = (tpl: ExamTemplateDraft) => {
+    let nextDiag = diagnosis;
+    if (tpl.vitalsSnippet.trim()) {
+      nextDiag = mergeClinicalNote(nextDiag, tpl.vitalsSnippet);
+    }
+    if (tpl.diagnosisSnippet.trim()) {
+      nextDiag = mergeClinicalNote(nextDiag, tpl.diagnosisSnippet);
+    }
+    setDiagnosis(nextDiag.slice(0, 500));
+
+    if (tpl.rxSnippet.trim()) {
+      setPrescription((prev) => mergeClinicalNote(prev, tpl.rxSnippet).slice(0, 1000));
+    }
+  };
+
+  const insertVitalsIntoConsult = (source: VitalsDraft) => {
+    const line = formatVitalsLine(source);
+    if (!line) return;
+    setDiagnosis((prev) => mergeClinicalNote(prev, line).slice(0, 500));
   };
 
   const handleStartConsult = async (appt: AppointmentRecord) => {
@@ -454,7 +521,15 @@ export function QueueView({
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setTemplatesModalOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg whitespace-nowrap shrink-0"
+          >
+            <ClipboardList className="w-3.5 h-3.5 text-teal-700" />
+            Exam Templates ({effectiveTemplates.length})
+          </button>
           <button
             type="button"
             onClick={() => setSlotsModalOpen(true)}
@@ -937,9 +1012,41 @@ export function QueueView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">
-                  Chief Complaint
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label className="block text-xs font-medium text-slate-700">
+                    Chief Complaint
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCheckInOpen(false);
+                      setTemplatesModalOpen(true);
+                    }}
+                    className="text-[11px] font-medium text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                  >
+                    Customize Shorthands
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {complaintShorthands.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        setComplaint((prev) =>
+                          prev.trim()
+                            ? prev.toLowerCase().includes(item.text.toLowerCase())
+                              ? prev
+                              : `${prev.trim()}; ${item.text}`.slice(0, 240)
+                            : item.text.slice(0, 240),
+                        )
+                      }
+                      className="px-2.5 py-1 text-[11px] font-medium text-slate-700 bg-slate-100 hover:bg-teal-50 hover:text-teal-800 border border-slate-200 hover:border-teal-200 rounded-md whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      + {item.label}
+                    </button>
+                  ))}
+                </div>
                 <input
                   type="text"
                   maxLength={240}
@@ -1000,6 +1107,111 @@ export function QueueView({
               </div>
 
               <form id="consult-form" onSubmit={(e) => void handleSaveConsultation(e, 'completed')} className="space-y-4">
+                {!(activeAppt.status === 'completed' && activeAppt.paymentStatus === 'paid') && (
+                  <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-800">
+                        OPD Examination Templates
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setTemplatesModalOpen(true)}
+                        className="text-xs font-medium text-teal-700 hover:underline whitespace-nowrap shrink-0"
+                      >
+                        Manage Templates
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {effectiveTemplates.slice(0, 6).map((tpl) => (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          onClick={() => applyTemplateToConsult(tpl)}
+                          className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white hover:bg-teal-50 hover:text-teal-800 border border-slate-200 hover:border-teal-200 rounded-lg whitespace-nowrap shrink-0 transition-colors"
+                        >
+                          {tpl.shorthandTag ? `${tpl.shorthandTag} · ` : ''}
+                          {tpl.title}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="pt-2.5 border-t border-slate-200 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-medium text-slate-600">
+                          Quick Vitals Shorthand
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setVitalsDraft(NORMAL_BASELINE_VITALS);
+                              insertVitalsIntoConsult(NORMAL_BASELINE_VITALS);
+                            }}
+                            className="text-[11px] font-medium text-slate-600 hover:text-teal-700 whitespace-nowrap shrink-0"
+                          >
+                            + Normal Baseline
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!formatVitalsLine(vitalsDraft)}
+                            onClick={() => insertVitalsIntoConsult(vitalsDraft)}
+                            className="px-2 py-1 text-[11px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 disabled:opacity-50 border border-teal-200 rounded whitespace-nowrap shrink-0"
+                          >
+                            Insert Vitals
+                          </button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        <input
+                          type="text"
+                          aria-label="Blood pressure mmHg"
+                          placeholder="BP 120/80"
+                          maxLength={15}
+                          value={vitalsDraft.bp}
+                          onChange={(e) => setVitalsDraft((v) => ({ ...v, bp: e.target.value }))}
+                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
+                        />
+                        <input
+                          type="text"
+                          aria-label="Pulse bpm"
+                          placeholder="PR 76"
+                          maxLength={8}
+                          value={vitalsDraft.pulse}
+                          onChange={(e) => setVitalsDraft((v) => ({ ...v, pulse: e.target.value }))}
+                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
+                        />
+                        <input
+                          type="text"
+                          aria-label="Temperature Fahrenheit"
+                          placeholder="Temp 98.4"
+                          maxLength={8}
+                          value={vitalsDraft.tempF}
+                          onChange={(e) => setVitalsDraft((v) => ({ ...v, tempF: e.target.value }))}
+                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
+                        />
+                        <input
+                          type="text"
+                          aria-label="SpO2 percent"
+                          placeholder="SpO2 99"
+                          maxLength={6}
+                          value={vitalsDraft.spo2}
+                          onChange={(e) => setVitalsDraft((v) => ({ ...v, spo2: e.target.value }))}
+                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
+                        />
+                        <input
+                          type="text"
+                          aria-label="Weight kg"
+                          placeholder="Wt kg"
+                          maxLength={8}
+                          value={vitalsDraft.weightKg}
+                          onChange={(e) => setVitalsDraft((v) => ({ ...v, weightKg: e.target.value }))}
+                          className="px-2 py-1.5 text-xs font-mono tabular-nums bg-white border border-slate-200 rounded-md focus:outline-none focus:border-teal-700"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1.5">
                     Clinical Diagnosis / Notes
@@ -1224,7 +1436,7 @@ export function QueueView({
                 </p>
                 <p className="text-xs text-slate-500">
                   Regular working days: {schedule.workingDays.join(', ')}. You can update working
-                  days in Plans &amp; Deploy.
+                  days in Clinic &amp; Plans.
                 </p>
               </div>
             ) : (
@@ -1318,6 +1530,20 @@ export function QueueView({
             </div>
           </div>
         </div>
+      )}
+
+      {templatesModalOpen && (
+        <ExamTemplatesModal
+          uid={uid}
+          clinicId={clinic.id}
+          customTemplates={examTemplates}
+          onClose={() => setTemplatesModalOpen(false)}
+          onApplyTemplate={
+            activeAppt && !(activeAppt.status === 'completed' && activeAppt.paymentStatus === 'paid')
+              ? applyTemplateToConsult
+              : undefined
+          }
+        />
       )}
     </div>
   );

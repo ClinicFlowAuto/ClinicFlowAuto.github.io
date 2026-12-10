@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { CalendarClock, Check, Clock, Copy, ExternalLink, ShieldCheck, Terminal } from 'lucide-react';
+import { CalendarClock, Check, Clock, Copy, ExternalLink, IndianRupee } from 'lucide-react';
 import {
   getAuthBearerToken,
   getTodayIsoDate,
@@ -13,7 +13,6 @@ import {
   resolveClinicSchedule,
 } from '../../lib/scheduleUtils';
 import {
-  DEFAULT_DEPLOY_CHECKS,
   DEFAULT_PLANS,
   buildLocalCheckoutIntent,
   isStaticPagesHost,
@@ -22,7 +21,6 @@ import type {
   AppointmentRecord,
   CheckoutIntentPayload,
   ClinicRecord,
-  HostingCheckItem,
   SubscriptionPlan,
   TierSummary,
   WeekdayCode,
@@ -37,7 +35,6 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
   const [plans, setPlans] = useState<TierSummary[]>(DEFAULT_PLANS);
   const [cycle, setCycle] = useState<'monthly' | 'annual'>('monthly');
   const [checkout, setCheckout] = useState<CheckoutIntentPayload | null>(null);
-  const [deployChecks, setDeployChecks] = useState<HostingCheckItem[]>(DEFAULT_DEPLOY_CHECKS);
   const [busyPlan, setBusyPlan] = useState<SubscriptionPlan | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -92,17 +89,6 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
       .then((data) => {
         if (data && Array.isArray(data.plans)) {
           setPlans(data.plans as TierSummary[]);
-        }
-      })
-      .catch(() => {
-        // ignore
-      });
-
-    fetch('/api/deploy/blueprint')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data && Array.isArray(data.checks)) {
-          setDeployChecks(data.checks as HostingCheckItem[]);
         }
       })
       .catch(() => {
@@ -429,7 +415,7 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
         )}
       </section>
 
-      {/* Clinic Settings, Doctor Availability & Zero-Cost GitHub Hosting */}
+      {/* Clinic Profile, Doctor Availability & Reception Desk Summary */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={(e) => void handleSaveSettings(e)}
@@ -785,51 +771,57 @@ export function PlansDeployView({ clinic, appointments }: PlansDeployViewProps) 
             )}
           </div>
 
+          {/* Reception Desk Payment & Fee Summary */}
           <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
-          <div className="flex items-center gap-2 text-xs font-medium text-teal-700">
-            <ShieldCheck className="w-4 h-4" />
-            <span>GitHub + Zero-Cost Hosting Blueprint</span>
-          </div>
-          <h3 className="font-display text-base font-bold text-slate-900">
-            Ready for GitHub Pages, Vercel, Render &amp; Firebase Spark
-          </h3>
-
-          <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg">
-            {deployChecks.map((check) => (
-              <div key={check.id} className="p-3 flex items-center justify-between gap-3 text-xs">
-                <div>
-                  <div className="font-medium text-slate-800">{check.label}</div>
-                  <div className="font-mono text-slate-500">{check.file}</div>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-teal-700 mb-1">
+                  <IndianRupee className="w-4 h-4" />
+                  <span>Reception Desk Reference</span>
                 </div>
-                <div className="text-right shrink-0">
-                  <div className="font-mono font-semibold text-teal-700">{check.cost}</div>
-                  <div className="text-slate-500">{check.present ? 'Ready' : 'Missing'}</div>
-                </div>
+                <h3 className="font-display text-base font-bold text-slate-900">
+                  OPD Fee &amp; Clinic UPI Quick Share
+                </h3>
               </div>
-            ))}
-          </div>
-
-          <div className="bg-slate-900 text-slate-100 rounded-lg p-3.5 font-mono text-xs flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 overflow-x-auto">
-              <Terminal className="w-3.5 h-3.5 text-teal-400 shrink-0" />
-              <span className="whitespace-nowrap">
-                git remote add origin https://github.com/ClinicFlowAuto/ClinicFlowAuto.github.io.git &amp;&amp; git push -u origin main
-              </span>
+              {upiId.trim() && (
+                <button
+                  type="button"
+                  onClick={() => void copyText('clinic-upi', upiId.trim())}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg whitespace-nowrap shrink-0"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  {copiedKey === 'clinic-upi' ? 'Copied' : 'Copy UPI ID'}
+                </button>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() =>
-                void copyText(
-                  'git',
-                  'git init && git add . && git commit -m "Deploy ClinicFlow" && git branch -M main && git remote add origin https://github.com/ClinicFlowAuto/ClinicFlowAuto.github.io.git && git push -u origin main',
-                )
-              }
-              className="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-[11px] shrink-0"
-            >
-              {copiedKey === 'git' ? 'Copied' : 'Copy'}
-            </button>
+
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-lg text-xs">
+              <div className="p-3 flex items-center justify-between gap-3">
+                <span className="text-slate-500">Standard OPD Fee</span>
+                <span className="font-mono font-semibold text-slate-900 tabular-nums">
+                  ₹{(Number(feeInr) || 0).toLocaleString('en-IN')}
+                </span>
+              </div>
+              <div className="p-3 flex items-center justify-between gap-3">
+                <span className="text-slate-500">Daily Revenue Goal</span>
+                <span className="font-mono font-semibold text-teal-700 tabular-nums">
+                  ₹{(Number(targetInr) || 0).toLocaleString('en-IN')} / day
+                </span>
+              </div>
+              <div className="p-3 flex items-center justify-between gap-3">
+                <span className="text-slate-500">Clinic UPI ID</span>
+                <span className="font-mono text-slate-900">
+                  {upiId.trim() || 'Not configured'}
+                </span>
+              </div>
+              <div className="p-3 flex items-center justify-between gap-3">
+                <span className="text-slate-500">Active Subscription</span>
+                <span className="font-mono font-semibold text-slate-900 uppercase">
+                  {clinic.plan}
+                </span>
+              </div>
+            </div>
           </div>
-        </div>
         </div>
       </div>
     </div>
