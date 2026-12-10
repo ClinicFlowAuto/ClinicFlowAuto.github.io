@@ -413,6 +413,92 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "UpgradeRequest": {
+      "title": "UpgradeRequest",
+      "description": "Verified UPI payment proof submitted by a clinic owner for admin review before upgrading subscription tier.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clinicId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clinicName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "ownerEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "orderRef": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^CF-(PRO|GROWTH)-[A-Z0-9]{6,16}$"
+        },
+        "requestedPlan": {
+          "type": "string",
+          "enum": ["pro", "growth"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["monthly", "annual"]
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "utrNumber": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]{8,32}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "clinicId",
+        "clinicName",
+        "ownerEmail",
+        "orderRef",
+        "requestedPlan",
+        "billingCycle",
+        "amountInr",
+        "utrNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -435,6 +521,10 @@
     "/clinics/{clinicId}/examTemplates/{templateId}": {
       "schema": { "$ref": "#/entities/ExamTemplate" },
       "description": "Customizable clinic OPD examination templates, vitals presets, and chief complaint shorthands."
+    },
+    "/upgradeRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/UpgradeRequest" },
+      "description": "Subscription upgrade payment proofs awaiting admin verification."
     }
   }
 }
